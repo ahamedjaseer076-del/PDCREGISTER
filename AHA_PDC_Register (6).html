@@ -1,0 +1,2490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AHA PDC Register — Treasury Cheque Management</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Archivo+Narrow:wght@500;600;700&family=Spline+Sans+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --ink:#152430; --ink2:#1D3242; --ink3:#27435A;
+  --paper:#EEF1F4; --card:#FFFFFF; --line:#D9DFE5; --line2:#E8ECEF;
+  --maroon:#8A1538; --maroon2:#6E102C; --maroonT:#8A153815;
+  --green:#1E7E4F; --greenT:#1E7E4F18;
+  --red:#C22F2F; --redT:#C22F2F15;
+  --amber:#A56A12; --amberT:#B7791F1C;
+  --blue:#20618F; --blueT:#20618F16;
+  --violet:#6B4E9B; --violetT:#6B4E9B16;
+  --muted:#5C6B78; --faint:#8A97A3;
+  --disp:'Archivo Narrow','Archivo',system-ui,sans-serif;
+  --body:'Archivo',-apple-system,'Segoe UI',Roboto,sans-serif;
+  --mono:'Spline Sans Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+  --r:10px; --shadow:0 1px 2px rgba(21,36,48,.06),0 4px 14px rgba(21,36,48,.06);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:var(--body);background:var(--paper);color:var(--ink);font-size:14px;line-height:1.45}
+button{font-family:var(--body);cursor:pointer}
+input,select,textarea{font-family:var(--body);font-size:13.5px;color:var(--ink)}
+h1,h2,h3{font-family:var(--disp);letter-spacing:.01em}
+::selection{background:var(--maroonT)}
+
+/* ---------- App shell ---------- */
+#app{display:grid;grid-template-columns:236px 1fr;min-height:100vh}
+/* Sidebar — the counterfoil */
+#side{background:linear-gradient(178deg,var(--ink) 0%,var(--ink2) 100%);color:#E8EDF1;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;border-right:2px dashed #ffffff2b}
+#side .brand{padding:20px 18px 16px;border-bottom:1px solid #ffffff14}
+#side .brand .co{font-family:var(--disp);font-weight:700;font-size:17px;letter-spacing:.02em}
+#side .brand .co b{color:#F0C9D4}
+#side .brand .sub{font-size:11px;color:#9FB0BD;margin-top:3px;letter-spacing:.14em;text-transform:uppercase}
+#side nav{padding:12px 10px;flex:1;overflow:auto}
+#side nav .grp{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:#7E93A2;padding:14px 10px 6px}
+#side nav a{display:flex;align-items:center;gap:10px;color:#C9D5DE;text-decoration:none;padding:9px 10px;border-radius:8px;font-size:13.5px;font-weight:500;margin:1px 0;border-left:3px solid transparent}
+#side nav a .ic{width:18px;text-align:center;opacity:.9}
+#side nav a:hover{background:#ffffff0f;color:#fff}
+#side nav a.on{background:#ffffff14;color:#fff;border-left-color:var(--maroon);border-radius:4px 8px 8px 4px}
+#side nav a .cnt{margin-left:auto;font-family:var(--mono);font-size:11px;background:#ffffff1a;padding:1px 7px;border-radius:20px;color:#DCE5EB}
+#side nav a .cnt.hot{background:var(--maroon);color:#fff}
+#side .foot{padding:12px 16px;border-top:1px dashed #ffffff2b;font-size:11px;color:#8CA0AE}
+#side .foot .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#48B27E;margin-right:6px;vertical-align:1px}
+#side .foot .dot.mem{background:var(--amber)}
+
+/* Topbar */
+#main{display:flex;flex-direction:column;min-width:0}
+#top{display:flex;align-items:center;gap:14px;padding:14px 26px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:40}
+#top h1{font-size:20px;font-weight:700}
+#top .crumb{font-size:12px;color:var(--faint);margin-top:1px}
+#top .sp{flex:1}
+#saveState{font-size:11.5px;color:var(--faint);display:flex;align-items:center;gap:6px}
+#saveState .d{width:8px;height:8px;border-radius:50%;background:#48B27E;transition:.3s}
+#saveState.saving .d{background:var(--amber)}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:8px;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:7px;transition:.15s}
+.btn:hover{border-color:var(--faint);background:#F7F9FA}
+.btn.pri{background:var(--maroon);border-color:var(--maroon);color:#fff}
+.btn.pri:hover{background:var(--maroon2)}
+.btn.grn{background:var(--green);border-color:var(--green);color:#fff}
+.btn.dng{color:var(--red);border-color:#E5C4C4}
+.btn.dng:hover{background:var(--redT)}
+.btn.sm{padding:5px 10px;font-size:12px;border-radius:7px}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.ghost:hover{background:var(--line2)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* Content */
+#content{padding:22px 26px 60px;max-width:1420px;width:100%}
+section.page{display:none}
+section.page.on{display:block;animation:fade .18s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* Cards & KPIs */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.card .hd{display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid var(--line2)}
+.card .hd h3{font-size:15px;font-weight:700}
+.card .hd .sp{flex:1}
+.card .bd{padding:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(178px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:13px 15px;position:relative;overflow:hidden;box-shadow:var(--shadow);cursor:pointer;transition:.15s}
+.kpi:hover{transform:translateY(-1px);border-color:var(--faint)}
+.kpi::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--kc,var(--maroon))}
+.kpi .lb{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.kpi .v{font-family:var(--mono);font-size:21px;font-weight:600;margin-top:5px;font-variant-numeric:tabular-nums;color:var(--kc,var(--ink))}
+.kpi .s{font-size:11.5px;color:var(--faint);margin-top:2px;font-variant-numeric:tabular-nums}
+.grid2{display:grid;grid-template-columns:1.6fr 1fr;gap:14px}
+.grid2b{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:2fr 1.2fr 1.2fr;gap:14px}
+.mt{margin-top:14px}
+.chartbox{height:265px;position:relative}
+.chartbox canvas{max-height:100%}
+
+/* Tables */
+.tblwrap{overflow:auto;border-radius:0 0 var(--r) var(--r)}
+table.tbl{width:100%;border-collapse:collapse;font-size:13px}
+table.tbl th{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);text-align:left;padding:9px 12px;background:#F5F7F9;border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0;cursor:pointer;user-select:none}
+table.tbl th.num,table.tbl td.num{text-align:right}
+table.tbl td{padding:9px 12px;border-bottom:1px solid var(--line2);vertical-align:middle}
+table.tbl tbody tr:hover{background:#F7F9FB;cursor:pointer}
+table.tbl td.mono,.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+table.tbl td.amt{font-family:var(--mono);font-weight:600;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+table.tbl tr.overdue td{background:#FDF6F6}
+table.tbl tfoot td{font-weight:700;background:#F5F7F9;border-top:2px solid var(--line)}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:2.5px 9px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.03em;white-space:nowrap}
+.pill::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+.pill.IN_HAND{background:var(--blueT);color:var(--blue)}
+.pill.DEPOSITED{background:var(--violetT);color:var(--violet)}
+.pill.CLEARED{background:var(--greenT);color:var(--green)}
+.pill.BOUNCED{background:var(--redT);color:var(--red)}
+.pill.REPLACED{background:var(--amberT);color:var(--amber)}
+.pill.RETURNED{background:#EDEFF2;color:var(--muted)}
+.pill.POSTPONED{background:var(--amberT);color:var(--amber)}
+.pill.CANCELLED{background:#EDEFF2;color:var(--faint)}
+.tag{display:inline-block;padding:1.5px 8px;border-radius:6px;font-size:11px;font-weight:600;background:var(--line2);color:var(--muted)}
+.tag.titan{background:var(--greenT);color:var(--green)}
+.tag.notitan{background:var(--amberT);color:var(--amber)}
+.due-neg{color:var(--red);font-weight:700}
+.due-soon{color:var(--amber);font-weight:700}
+
+/* Filter bar */
+.fbar{display:flex;flex-wrap:wrap;gap:9px;align-items:center;padding:13px 16px;border-bottom:1px solid var(--line2)}
+.fbar input[type=text],.fbar input[type=date],.fbar select{border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:#fff;min-width:0}
+.fbar input[type=text]{width:210px}
+.fbar label{font-size:11px;color:var(--faint);font-weight:600}
+.chips{display:flex;gap:7px;flex-wrap:wrap;padding:11px 16px 0}
+.chip{border:1px solid var(--line);background:#fff;border-radius:20px;padding:5px 13px;font-size:12px;font-weight:600;color:var(--muted)}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.chip .n{font-family:var(--mono);font-size:11px;opacity:.75;margin-left:4px}
+
+/* Forms */
+.frm{display:grid;grid-template-columns:repeat(12,1fr);gap:13px}
+.fg{display:flex;flex-direction:column;gap:5px}
+.fg label{font-size:11.5px;font-weight:700;color:var(--muted);letter-spacing:.03em}
+.fg label .req{color:var(--maroon)}
+.fg input,.fg select,.fg textarea{border:1px solid var(--line);border-radius:8px;padding:9px 11px;background:#fff;width:100%}
+.fg input:focus,.fg select:focus,.fg textarea:focus{outline:2px solid var(--maroonT);border-color:var(--maroon)}
+.fg .hint{font-size:11px;color:var(--faint)}
+.c2{grid-column:span 2}.c3{grid-column:span 3}.c4{grid-column:span 4}.c6{grid-column:span 6}.c8{grid-column:span 8}.c12{grid-column:span 12}
+.switch{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--ink);padding-top:6px}
+.switch input{width:auto}
+fieldset.series{grid-column:span 12;border:1px dashed var(--line);border-radius:var(--r);padding:14px;background:#FAFBFC}
+fieldset.series legend{font-size:12px;font-weight:700;color:var(--maroon);padding:0 8px}
+
+/* Drawer — the cheque leaf */
+#ovl{position:fixed;inset:0;background:#15243055;z-index:60;display:none}
+#ovl.on{display:block}
+#drawer{position:fixed;top:0;right:-720px;width:min(700px,96vw);height:100vh;background:var(--paper);z-index:70;box-shadow:-12px 0 40px #15243033;transition:right .25s ease;display:flex;flex-direction:column}
+#drawer.on{right:0}
+#drawer .dhd{display:flex;align-items:center;gap:10px;padding:14px 20px;background:var(--card);border-bottom:1px solid var(--line)}
+#drawer .dbd{flex:1;overflow:auto;padding:18px 20px}
+.leaf{background:#FDFCF7;border:1px solid #D8D2BE;border-radius:8px;padding:18px 22px;position:relative;box-shadow:var(--shadow);
+  background-image:repeating-linear-gradient(45deg,transparent 0 14px,#8a153806 14px 15px)}
+.leaf .bank{font-family:var(--disp);font-weight:700;font-size:16px;letter-spacing:.04em;text-transform:uppercase}
+.leaf .branch{font-size:11px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.leaf .daterow{position:absolute;top:16px;right:20px;text-align:right}
+.leaf .daterow .lbl{font-size:9.5px;color:var(--faint);letter-spacing:.14em;text-transform:uppercase}
+.leaf .daterow .dv{font-family:var(--mono);font-size:16px;font-weight:600;border-bottom:1px solid #C9C2A9;padding:2px 4px}
+.leaf .payline{margin-top:22px;font-size:12px;color:var(--muted)}
+.leaf .payline b{font-family:var(--disp);font-size:16px;color:var(--ink);border-bottom:1px dotted #C9C2A9;padding:0 6px 2px;display:inline-block;min-width:60%}
+.leaf .amtrow{display:flex;gap:14px;align-items:flex-end;margin-top:14px}
+.leaf .words{flex:1;font-size:12.5px;font-style:italic;color:var(--ink2);border-bottom:1px dotted #C9C2A9;padding-bottom:3px}
+.leaf .box{font-family:var(--mono);font-weight:600;font-size:18px;border:1.5px solid var(--ink2);border-radius:6px;padding:7px 14px;background:#fff;white-space:nowrap}
+.leaf .micr{margin-top:20px;font-family:var(--mono);font-size:14px;letter-spacing:.28em;color:var(--ink3);text-align:center;border-top:1px solid #E3DEC9;padding-top:10px}
+.dmeta{display:grid;grid-template-columns:1fr 1fr;gap:9px 18px;margin-top:16px}
+.dmeta .it{display:flex;justify-content:space-between;gap:10px;font-size:13px;border-bottom:1px dashed var(--line2);padding:6px 0}
+.dmeta .it .k{color:var(--muted)}
+.dmeta .it .v{font-weight:600;text-align:right}
+.dacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.hist{margin-top:18px}
+.hist h4{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.hist .ev{display:flex;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line2);font-size:12.5px}
+.hist .ev .t{font-family:var(--mono);color:var(--faint);white-space:nowrap;font-size:11.5px}
+.hist .ev .a{font-weight:700;white-space:nowrap}
+
+/* Modal */
+#modal{position:fixed;inset:0;background:#15243066;z-index:90;display:none;align-items:flex-start;justify-content:center;padding:6vh 16px}
+#modal.on{display:flex}
+#modal .mbox{background:var(--card);border-radius:12px;width:min(560px,100%);max-height:86vh;display:flex;flex-direction:column;box-shadow:0 20px 60px #15243044;animation:fade .18s ease}
+#modal .mhd{display:flex;align-items:center;padding:15px 18px;border-bottom:1px solid var(--line2)}
+#modal .mhd h3{font-size:16px}
+#modal .mbd{padding:18px;overflow:auto}
+#modal .mft{display:flex;justify-content:flex-end;gap:9px;padding:13px 18px;border-top:1px solid var(--line2)}
+.x{margin-left:auto;border:none;background:transparent;font-size:20px;color:var(--faint);cursor:pointer;line-height:1}
+.x:hover{color:var(--ink)}
+
+/* Toast */
+#toasts{position:fixed;bottom:88px;right:18px;z-index:120;display:flex;flex-direction:column;gap:8px}
+.toast{background:var(--ink);color:#fff;padding:11px 16px;border-radius:9px;font-size:13px;font-weight:500;box-shadow:0 8px 24px #15243055;display:flex;gap:9px;align-items:center;animation:fade .2s ease;max-width:360px}
+.toast.err{background:var(--red)}
+.toast.ok::before{content:'✓';color:#7BDBA8;font-weight:800}
+
+/* Tabs (masters) */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);padding:0 16px;background:var(--card);border-radius:var(--r) var(--r) 0 0}
+.tabs button{border:none;background:none;padding:12px 15px;font-size:13.5px;font-weight:600;color:var(--muted);border-bottom:2.5px solid transparent;margin-bottom:-1px}
+.tabs button.on{color:var(--maroon);border-bottom-color:var(--maroon)}
+
+/* Alerts list */
+.alist .ai{display:flex;align-items:center;gap:11px;padding:9px 16px;border-bottom:1px solid var(--line2);font-size:13px;cursor:pointer}
+.alist .ai:hover{background:#F7F9FB}
+.alist .ai .ic{width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.alist .ai .tx{flex:1;min-width:0}
+.alist .ai .tx .t1{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.alist .ai .tx .t2{font-size:11.5px;color:var(--faint)}
+.alist .ai .amt{font-family:var(--mono);font-weight:700;white-space:nowrap}
+.empty{padding:34px;text-align:center;color:var(--faint);font-size:13px}
+.empty .big{font-size:30px;margin-bottom:8px}
+
+/* Pager */
+.pager{display:flex;align-items:center;gap:10px;padding:11px 16px;font-size:12.5px;color:var(--muted)}
+.pager .sp{flex:1}
+
+/* Data page */
+.dz{border:2px dashed var(--line);border-radius:var(--r);padding:30px;text-align:center;color:var(--muted);background:#FAFBFC;transition:.15s}
+.dz.hover{border-color:var(--maroon);background:var(--maroonT)}
+.dz b{color:var(--ink)}
+
+/* Login */
+#login{position:fixed;inset:0;background:linear-gradient(160deg,var(--ink) 0%,var(--ink2) 55%,#2A4258 100%);z-index:200;display:flex;align-items:center;justify-content:center}
+#login .lbox{background:var(--card);border-radius:14px;padding:30px 30px 24px;width:min(380px,92vw);box-shadow:0 24px 80px #00000055;border-top:5px solid var(--maroon)}
+#login h2{font-size:21px}
+#login .sub2{font-size:12px;color:var(--muted);margin:4px 0 18px}
+#login .fg{margin-bottom:12px}
+#login .err{color:var(--red);font-size:12.5px;min-height:16px;margin:2px 0 8px;font-weight:600}
+#login .hint2{font-size:11px;color:var(--faint);margin-top:14px;text-align:center;line-height:1.5}
+#userChip{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
+#userChip b{color:var(--ink)}
+.role{font-size:10px;font-weight:800;letter-spacing:.08em;padding:2px 7px;border-radius:5px;background:var(--maroonT);color:var(--maroon)}
+
+/* AI chat */
+#chatFab{position:fixed;right:20px;bottom:20px;z-index:130;background:var(--maroon);color:#fff;border:none;border-radius:30px;padding:12px 18px;font-weight:700;font-size:13.5px;box-shadow:0 8px 24px #8A153855;display:flex;gap:8px;align-items:center}
+#chatFab:hover{background:var(--maroon2)}
+#chatPanel{position:fixed;right:20px;bottom:20px;z-index:140;width:min(410px,94vw);height:min(570px,82vh);background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 24px 70px #15243055;display:none;flex-direction:column;overflow:hidden}
+#chatPanel.on{display:flex}
+#chatPanel .chd{background:var(--ink);color:#fff;padding:13px 16px;display:flex;align-items:center;gap:9px}
+#chatPanel .chd .x{color:#B9C6D0}
+#chatMsgs{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--paper)}
+.cmsg{max-width:88%;padding:9px 12px;border-radius:12px;font-size:13px;white-space:pre-wrap;line-height:1.5}
+.cmsg.u{align-self:flex-end;background:var(--maroon);color:#fff;border-bottom-right-radius:4px}
+.cmsg.a{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px}
+.cmsg.th{align-self:flex-start;color:var(--faint);font-style:italic;font-size:12px}
+#chatIn{display:flex;gap:8px;padding:11px;border-top:1px solid var(--line);background:var(--card)}
+#chatIn input{flex:1;border:1px solid var(--line);border-radius:9px;padding:9px 12px}
+
+/* Series preview grid */
+.serGrid{width:100%;border-collapse:collapse;font-size:12.5px}
+.serGrid th{font-size:10.5px;text-transform:uppercase;color:var(--muted);text-align:left;padding:6px}
+.serGrid td{padding:4px 6px;border-bottom:1px solid var(--line2)}
+.serGrid input{border:1px solid var(--line);border-radius:6px;padding:6px 8px;width:100%}
+#modal .mbox.wide{width:min(800px,96vw)}
+
+/* Vehicle deal summary — mirrors the sales sheet */
+.dealTbl{width:100%;border-collapse:collapse;font-size:13px;border:2px solid #000;background:#fff}
+.dealTbl td{border:1px solid #000;padding:7px 10px}
+.dealTbl td.k{font-weight:800;width:200px;text-transform:uppercase;font-size:12px}
+.dealTbl td.sell{background:#A9F0C8}
+.dealTbl td.sys{background:#F6CDAB}
+.dealTbl td.smp{background:#BDD7EE}
+.dealTbl td.yel{background:#FFFF00}
+.dealTbl .redtx{color:#D00000;font-weight:700}
+.dealTbl td.num2{text-align:right;font-family:var(--mono);font-weight:700}
+.dealTbl tr.grn td{background:#A9F0C8;font-weight:800}
+
+/* Deal form — vehicle cards & totals */
+.vehCard{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px;background:var(--card2,#fafbfc)}
+.vehCard .vehHd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:13px;color:var(--maroon)}
+.dealTotals{border:1px dashed var(--line);border-radius:10px;padding:12px 14px;margin:8px 0 14px;background:var(--maroonT)}
+.totGrid{width:100%;border-collapse:collapse;margin-top:6px;font-size:13.5px}
+.totGrid td{padding:5px 8px;border-bottom:1px solid var(--line)}
+.totGrid td.amt{text-align:right;font-family:var(--mono);font-weight:700;width:40%}
+.totGrid tr.grandRow td{border-top:2px solid var(--ink);border-bottom:none;font-weight:800;font-size:15px;color:var(--maroon);padding-top:8px}
+
+/* Deal signatures & comment (screen preview + print) */
+.dealSign{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:34px}
+.dealSign .ds{text-align:center}
+.dealSign .dsl{border-top:1px solid #000;height:1px;margin-bottom:6px}
+.dealSign .dsr{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.02em}
+.dealComment{margin-top:22px}
+.dealComment .dcl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+.dealComment .dcb{border:1px solid #000;min-height:56px;padding:8px 10px;font-size:12px}
+
+/* Print */
+#printArea{display:none}
+@media print{
+  @page{margin:13mm}
+  body *{visibility:hidden}
+  #printArea,#printArea *{visibility:visible}
+  #printArea{display:block;position:absolute;left:0;top:0;width:100%;font-size:12px}
+  #printArea .lh{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px double #000;padding-bottom:9px;margin-bottom:8px}
+  #printArea .lh .co{font-size:19px;font-weight:800;letter-spacing:.02em}
+  #printArea .lh .co small{display:block;font-size:9.5px;font-weight:500;letter-spacing:.16em;color:#444;margin-top:3px}
+  #printArea .lh .doc{text-align:right}
+  #printArea .lh .doc .t{font-size:15px;font-weight:800;text-transform:uppercase}
+  #printArea .lh .doc .m{font-size:10.5px;color:#444;margin-top:3px}
+  #printArea table{width:100%;border-collapse:collapse;margin-top:8px}
+  #printArea th{background:#EEE!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #printArea th,#printArea td{border:1px solid #666;padding:5px 8px;text-align:left;font-size:11px}
+  #printArea td.num,#printArea th.num,#printArea td.amt{text-align:right;font-variant-numeric:tabular-nums}
+  #printArea tr.tot td,#printArea tfoot td{font-weight:800;border-top:2px solid #000;background:#F5F5F5!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #printArea .sig{display:flex;justify-content:space-between;margin-top:52px}
+  #printArea .sig div{width:29%;border-top:1px solid #000;padding-top:6px;font-size:11px;text-align:center}
+  #printArea .pf{margin-top:20px;font-size:9.5px;color:#555;text-align:right}
+  #printArea .dealTbl td{border:1.5px solid #000!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #printArea .dealTbl tr.grn td{background:#A9F0C8!important}
+  #printArea .dealSign{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:46px}
+  #printArea .dealSign .dsl{border-top:1px solid #000;margin-bottom:6px}
+  #printArea .dealSign .dsr{font-size:10.5px;font-weight:700;text-transform:uppercase;text-align:center}
+  #printArea .dealComment{margin-top:20px}
+  #printArea .dealComment .dcb{border:1px solid #000;min-height:52px}
+  #printArea .pill{background:none!important;color:#000!important;padding:0;font-weight:600}
+  #printArea .pill::before{display:none}
+}
+
+@media(max-width:960px){
+  #app{grid-template-columns:1fr}
+  #side{position:relative;height:auto}
+  #side nav{display:flex;flex-wrap:wrap;gap:2px}
+  #side nav .grp{display:none}
+  .grid2,.grid2b,.grid3{grid-template-columns:1fr}
+  .c2,.c3,.c4,.c6,.c8{grid-column:span 12}
+  #content{padding:14px}
+}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- ============ SIDEBAR ============ -->
+  <aside id="side">
+    <div class="brand">
+      <div class="co">AHA <b>PDC</b> REGISTER</div>
+      <div class="sub">Treasury · Cheque Control</div>
+    </div>
+    <nav id="nav">
+      <div class="grp">Operations</div>
+      <a href="#" data-page="dashboard" class="on"><span class="ic">◫</span> Dashboard</a>
+      <a href="#" data-page="register"><span class="ic">☰</span> PDC Register <span class="cnt" id="nInHand">0</span></a>
+      <a href="#" data-page="new"><span class="ic">＋</span> New PDC Entry</a>
+      <a href="#" data-page="deposits"><span class="ic">⛁</span> Deposits <span class="cnt" id="nDep">0</span></a>
+      <a href="#" data-page="deals"><span class="ic">⊞</span> Vehicle Deals <span class="cnt" id="nDeals">0</span></a>
+      <div class="grp">Setup</div>
+      <a href="#" data-page="masters"><span class="ic">▤</span> Master Data</a>
+      <div class="grp">Analysis</div>
+      <a href="#" data-page="reports"><span class="ic">◔</span> Reports</a>
+      <a href="#" data-page="data"><span class="ic">⇅</span> Import / Export</a>
+      <a href="#" data-page="settings"><span class="ic">⚙</span> Settings</a>
+    </nav>
+    <div class="foot"><span class="dot" id="storDot"></span><span id="storTxt">Persistent storage</span></div>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <div id="main">
+    <div id="top">
+      <div><h1 id="pgTitle">Dashboard</h1><div class="crumb" id="pgCrumb">Treasury overview as of today</div></div>
+      <div class="sp"></div>
+      <div id="userChip" style="display:none"><b id="ucName"></b><span class="role" id="ucRole"></span><button class="btn sm ghost" id="btnLogout">Sign out</button></div>
+      <div id="saveState"><span class="d"></span><span id="saveTxt">Saved</span></div>
+      <button class="btn pri" id="btnQuickNew">＋ New PDC</button>
+    </div>
+
+    <div id="content">
+
+      <!-- ===== DASHBOARD ===== -->
+      <section class="page on" id="page-dashboard">
+        <div class="kpis" id="kpis"></div>
+        <div class="grid2">
+          <div class="card">
+            <div class="hd"><h3>Maturity schedule — next 12 months</h3><div class="sp"></div><span class="tag" id="matTag"></span></div>
+            <div class="bd"><div class="chartbox"><canvas id="chMaturity"></canvas></div></div>
+          </div>
+          <div class="card">
+            <div class="hd"><h3>Portfolio by status</h3></div>
+            <div class="bd"><div class="chartbox"><canvas id="chStatus"></canvas></div></div>
+          </div>
+        </div>
+        <div class="grid2 mt">
+          <div class="card">
+            <div class="hd"><h3>Action required</h3><div class="sp"></div><span class="tag" id="alertCount"></span></div>
+            <div class="alist" id="alerts"></div>
+          </div>
+          <div class="card">
+            <div class="hd"><h3>Top 8 parties by exposure</h3></div>
+            <div class="bd"><div class="chartbox"><canvas id="chParties"></canvas></div></div>
+          </div>
+        </div>
+        <div class="card mt">
+          <div class="hd"><h3>Recent activity</h3></div>
+          <div class="alist" id="activity"></div>
+        </div>
+      </section>
+
+      <!-- ===== REGISTER ===== -->
+      <section class="page" id="page-register">
+        <div class="card">
+          <div class="chips" id="regChips"></div>
+          <div class="fbar">
+            <input type="text" id="fSearch" placeholder="Search party, cheque no, ref, remarks…">
+            <select id="fParty"><option value="">All parties</option></select>
+            <select id="fStatus"><option value="">All statuses</option></select>
+            <select id="fDept"><option value="">All departments</option></select>
+            <select id="fDir"><option value="">Received + Issued</option><option value="received">Received (customers)</option><option value="issued">Issued (suppliers)</option></select>
+            <label>From</label><input type="date" id="fFrom">
+            <label>To</label><input type="date" id="fTo">
+            <button class="btn sm ghost" id="fClear">Reset</button>
+            <div class="sp" style="flex:1"></div>
+            <button class="btn sm" id="btnBulkDeposit" disabled>⛁ Deposit selected</button>
+            <button class="btn sm" id="btnExportView">⇩ Export view</button>
+          </div>
+          <div class="tblwrap" style="max-height:62vh">
+            <table class="tbl" id="regTbl">
+              <thead><tr>
+                <th style="width:28px"><input type="checkbox" id="selAll"></th>
+                <th data-s="serial">#</th>
+                <th data-s="party">Party</th>
+                <th data-s="chequeNo">Cheque No</th>
+                <th data-s="bank">Bank</th>
+                <th data-s="chequeDate">Chq Date</th>
+                <th data-s="due" class="num">Due in</th>
+                <th data-s="amount" class="num">Amount</th>
+                <th data-s="department">Dept</th>
+                <th data-s="titan">Titan</th>
+                <th data-s="status">Status</th>
+              </tr></thead>
+              <tbody id="regBody"></tbody>
+              <tfoot id="regFoot"></tfoot>
+            </table>
+          </div>
+          <div class="pager">
+            <span id="pgInfo"></span><div class="sp"></div>
+            <button class="btn sm" id="pgPrev">‹ Prev</button>
+            <button class="btn sm" id="pgNext">Next ›</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== NEW / EDIT PDC ===== -->
+      <section class="page" id="page-new">
+        <div class="card">
+          <div class="hd"><h3 id="formTitle">New PDC entry</h3><div class="sp"></div><span class="tag" id="editTag" style="display:none">Editing</span></div>
+          <div class="bd">
+            <form id="pdcForm" class="frm" autocomplete="off">
+              <input type="hidden" id="pdcId">
+              <div class="fg c3"><label>Direction <span class="req">*</span></label>
+                <select id="inDir"><option value="received">Received — from customer</option><option value="issued">Issued — to supplier</option></select></div>
+              <div class="fg c6"><label>Party <span class="req">*</span></label>
+                <select id="inParty"></select><span class="hint">Manage parties in Master Data → Parties</span></div>
+              <div class="fg c3"><label>Department</label><select id="inDept"></select></div>
+
+              <div class="fg c3"><label>Cheque No <span class="req">*</span></label><input id="inChqNo" required></div>
+              <div class="fg c4"><label>Drawee bank</label><select id="inBank"></select></div>
+              <div class="fg c3"><label>Branch</label><input id="inBranch" placeholder="e.g. Grand Hamad St."></div>
+              <div class="fg c2"><label>Currency</label><select id="inCur"><option>QAR</option><option>USD</option><option>EUR</option><option>AED</option><option>SAR</option></select></div>
+
+              <div class="fg c3"><label>Cheque date (maturity) <span class="req">*</span></label><input type="date" id="inChqDate" required></div>
+              <div class="fg c3"><label>Received / issued on</label><input type="date" id="inRecDate"></div>
+              <div class="fg c3"><label>Amount <span class="req">*</span></label><input type="number" id="inAmount" min="0" step="0.01" required></div>
+              <div class="fg c3"><label>Physical location</label>
+                <select id="inLoc"><option>Safe — Head Office</option><option>With bank</option><option>With OM / management</option><option>Returned to party</option><option>Other</option></select></div>
+
+              <div class="fg c4"><label>Invoice / SO reference</label><input id="inInv" placeholder="INV-2026-…"></div>
+              <div class="fg c4"><label>LPO / contract reference</label><input id="inLpo"></div>
+              <div class="fg c4"><label>Recorded in Titan DMS?</label>
+                <div class="switch"><input type="checkbox" id="inTitan" checked> <span>Yes — posted to Titan</span></div></div>
+
+              <div class="fg c3"><label>Cheque category</label>
+                <select id="inCat"><option>Payment</option><option>Advance payment</option><option>Security / guarantee</option><option>Rental instalment</option></select></div>
+              <div class="fg c3"><label>Deal status</label>
+                <select id="inDeal"><option value="">—</option><option>Open deal</option><option>Closed deal</option></select></div>
+              <div class="fg c3"><label>Salesman / brought by</label>
+                <select id="inSalesman"><option value="">—</option></select></div>
+              <div class="fg c3"><label>&nbsp;</label><span class="hint">Salesman = the person who brought this cheque in.</span></div>
+
+              <div class="fg c12"><label>Remarks</label><textarea id="inRem" rows="2" placeholder="e.g. Advance from customer, deal not finalized"></textarea></div>
+
+              <fieldset class="series" id="seriesBox">
+                <legend>Series entry — rentals &amp; instalments</legend>
+                <div class="frm">
+                  <div class="fg c3"><label>Number of cheques</label><input type="number" id="serCount" value="1" min="1" max="60"></div>
+                  <div class="fg c3"><label>Interval</label><select id="serInt"><option value="1">Monthly</option><option value="2">Every 2 months</option><option value="3">Quarterly</option><option value="6">Half-yearly</option></select></div>
+                  <div class="fg c6"><label>Cheque numbering</label>
+                    <div class="switch"><input type="checkbox" id="serInc" checked> <span>Auto-increment cheque numbers (1001, 1002, …)</span></div></div>
+                  <div class="fg c12"><span class="hint">Enter the first cheque above. The series repeats the <b>same day every month</b> (01.07 → 01.08 → 01.09; short months roll back to the last day). Before saving you'll get a <b>preview where every cheque number and date can be adjusted</b> — for customers who break the serial order — and rows can be added or removed.</span></div>
+                </div>
+              </fieldset>
+
+              <div class="fg c12" style="flex-direction:row;gap:10px;justify-content:flex-end">
+                <button type="button" class="btn" id="btnFormCancel">Cancel</button>
+                <button type="submit" class="btn pri" id="btnFormSave">Save PDC</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== DEPOSITS ===== -->
+      <section class="page" id="page-deposits">
+        <div class="grid2">
+          <div class="card">
+            <div class="hd"><h3>Deposit slips</h3><div class="sp"></div><button class="btn sm pri" id="btnNewDeposit">＋ New deposit</button></div>
+            <div class="tblwrap"><table class="tbl"><thead><tr><th>Slip ref</th><th>Date</th><th>Bank account</th><th class="num">Cheques</th><th class="num">Total</th><th>Status</th></tr></thead><tbody id="depBody"></tbody></table></div>
+          </div>
+          <div class="card" id="depDetailCard">
+            <div class="hd"><h3 id="depDetailTitle">Select a deposit slip</h3><div class="sp"></div>
+              <button class="btn sm" id="btnPrintSlip" style="display:none">🖶 Print slip</button></div>
+            <div id="depDetail" class="bd"><div class="empty"><div class="big">⛁</div>Choose a slip on the left, or create a new deposit from matured in-hand cheques.</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== VEHICLE DEALS ===== -->
+      <section class="page" id="page-deals">
+        <div class="grid2">
+          <div class="card">
+            <div class="hd"><h3>Vehicle deal summaries</h3><div class="sp"></div><button class="btn sm pri" id="btnNewDeal">＋ New deal</button></div>
+            <div class="tblwrap" style="max-height:66vh"><table class="tbl"><thead><tr><th>Ref</th><th>Date</th><th>Customer</th><th>Item</th><th class="num">Units</th><th class="num">Deal amount</th><th>Status</th></tr></thead><tbody id="dealBody"></tbody></table></div>
+          </div>
+          <div class="card">
+            <div class="hd"><h3 id="dealTitle">Select a deal</h3><div class="sp"></div>
+              <span id="dealBtns" style="display:none">
+                <button class="btn sm" id="btnDealEdit">✎ Edit</button>
+                <button class="btn sm" id="btnDealPdc">＋ PDC</button>
+                <button class="btn sm" id="btnDealXls">⇩ Excel</button>
+                <button class="btn sm" id="btnDealPrint">🖶 Print</button>
+              </span></div>
+            <div class="bd" id="dealView"><div class="empty"><div class="big">⊞</div>Create a deal summary — vehicle details, prices and warranty pull straight from Master Data → Vehicles.</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== MASTERS ===== -->
+      <section class="page" id="page-masters">
+        <div class="card">
+          <div class="tabs" id="mTabs">
+            <button data-t="parties" class="on">Parties</button>
+            <button data-t="banks">Banks</button>
+            <button data-t="accounts">Our bank accounts</button>
+            <button data-t="departments">Departments</button>
+            <button data-t="salesmen">Salesmen</button>
+            <button data-t="vehicles">Vehicles</button>
+            <button data-t="users" id="tabUsers" style="display:none">Users</button>
+          </div>
+          <div class="fbar"><input type="text" id="mSearch" placeholder="Search…"><div class="sp" style="flex:1"></div>
+            <button class="btn sm" id="mVehTemplate" style="display:none">⇩ Template</button>
+            <button class="btn sm" id="mVehImport" style="display:none">⇧ Import vehicles</button>
+            <input type="file" id="mVehFile" accept=".xlsx,.xls,.csv" style="display:none">
+            <button class="btn sm pri" id="mAdd">＋ Add</button></div>
+          <div class="tblwrap" style="max-height:60vh"><table class="tbl" id="mTbl"><thead id="mHead"></thead><tbody id="mBody"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- ===== REPORTS ===== -->
+      <section class="page" id="page-reports">
+        <div class="card">
+          <div class="tabs" id="rTabs">
+            <button data-r="aging" class="on">Maturity &amp; ageing</button>
+            <button data-r="pivot">Party summary</button>
+            <button data-r="bounced">Bounced register</button>
+            <button data-r="titan">Titan reconciliation</button>
+            <button data-r="monthly">Monthly schedule</button>
+            <button data-r="stale">Old &amp; expiring cheques</button>
+          </div>
+          <div class="fbar"><span class="hint" id="rHint"></span><div class="sp" style="flex:1"></div>
+            <button class="btn sm" id="rExport">⇩ Export Excel</button>
+            <button class="btn sm" id="rPrint">🖶 Print</button></div>
+          <div class="bd" id="rBody"></div>
+        </div>
+      </section>
+
+      <!-- ===== DATA ===== -->
+      <section class="page" id="page-data">
+        <div class="grid2b">
+          <div class="card">
+            <div class="hd"><h3>Import cheques from Excel / CSV</h3></div>
+            <div class="bd">
+              <div class="dz" id="dz">Drop your <b>PDC Excel / CSV</b> here or <b>click to browse</b>.<br>
+                <span class="hint">Recognises your existing register layout — PARTY NAME, CHQ. NO, CHQ. DATE, AMOUNT, PHYSICAL CHEQUE, STATUS, REMARKS — plus generic column names. New parties are created automatically.</span>
+                <input type="file" id="fileIn" accept=".xlsx,.xls,.csv" style="display:none">
+              </div>
+              <div id="impPreview" class="mt"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="hd"><h3>Export &amp; backup</h3></div>
+            <div class="bd" style="display:flex;flex-direction:column;gap:10px">
+              <button class="btn" id="btnExportAll">⇩ Export full register to Excel (details + summary)</button>
+              <button class="btn" id="btnBackup">🗄 Download JSON backup (everything)</button>
+              <button class="btn" id="btnRestore">↻ Restore from JSON backup</button>
+              <input type="file" id="fileRestore" accept=".json" style="display:none">
+              <hr style="border:none;border-top:1px dashed var(--line)">
+              <button class="btn" id="btnSample">✦ Load sample data (demo)</button>
+              <button class="btn dng" id="btnWipe">🗑 Erase all data</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== SETTINGS ===== -->
+      <section class="page" id="page-settings">
+        <div class="card" style="max-width:640px">
+          <div class="hd"><h3>Settings</h3></div>
+          <div class="bd">
+            <div class="frm">
+              <div class="fg c8"><label>Company name (appears on prints)</label><input id="setCo"></div>
+              <div class="fg c4"><label>Base currency</label><input id="setCur"></div>
+              <div class="fg c6"><label>Operator name (stamped in history)</label><input id="setUser"></div>
+              <div class="fg c6"><label>"Due soon" alert horizon (days)</label><input type="number" id="setHorizon" min="1" max="60"></div>
+              <div class="fg c6"><label>&nbsp;</label><button type="button" class="btn" id="btnChgPass">🔑 Change my password</button></div>
+
+              <div class="fg c12"><hr style="border:none;border-top:1px dashed var(--line);margin:4px 0"></div>
+              <div class="fg c12"><label style="font-size:14px;color:var(--ink)">AI assistant — for use outside Claude</label>
+                <span class="hint">Leave the key blank while running inside Claude (it works automatically). To use "Ask AI" from the file on your own PC, paste your Anthropic API key below. Get one at console.anthropic.com → API Keys. The key is stored only on this device and is <b>never</b> written into JSON backups.</span></div>
+              <div class="fg c8"><label>Anthropic API key</label><input id="setAiKey" type="password" placeholder="sk-ant-…" autocomplete="off"></div>
+              <div class="fg c4"><label>AI model</label><input id="setAiModel" placeholder="claude-sonnet-4-6"></div>
+
+              <div class="fg c12" style="flex-direction:row;justify-content:flex-end"><button class="btn pri" id="btnSetSave">Save settings</button></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<!-- Drawer -->
+<div id="ovl"></div>
+<aside id="drawer">
+  <div class="dhd"><h3 id="dTitle">Cheque</h3><button class="x" id="dClose">×</button></div>
+  <div class="dbd" id="dBody"></div>
+</aside>
+
+<!-- Modal -->
+<div id="modal"><div class="mbox">
+  <div class="mhd"><h3 id="mTitle">—</h3><button class="x" id="mClose">×</button></div>
+  <div class="mbd" id="mBd"></div>
+  <div class="mft" id="mFt"></div>
+</div></div>
+
+<button id="chatFab" style="display:none">✦ Ask AI</button>
+<div id="chatPanel">
+  <div class="chd"><b>PDC Assistant</b><span style="font-size:11px;opacity:.7">answers from your live register</span><button class="x" id="chatClose">×</button></div>
+  <div id="chatMsgs"></div>
+  <div id="chatIn"><input id="chatTxt" placeholder="e.g. How much matures in August for M K Transport?"><button class="btn pri" id="chatSend">➤</button></div>
+</div>
+
+<div id="login">
+  <div class="lbox">
+    <h2>AHA <span style="color:var(--maroon)">PDC</span> Register</h2>
+    <div class="sub2">Treasury · Cheque Control — sign in to continue</div>
+    <div class="fg"><label>Username</label><input id="lgUser" autocomplete="username"></div>
+    <div class="fg"><label>Password</label><input id="lgPass" type="password" autocomplete="current-password"></div>
+    <div class="err" id="lgErr"></div>
+    <button class="btn pri" id="lgGo" style="width:100%;justify-content:center">Sign in</button>
+    <div class="hint2" id="lgHint"></div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+<div id="printArea"></div>
+<script>
+/* =========================================================
+   AHA PDC REGISTER — core: storage, state, utilities
+========================================================= */
+const STATUSES = {
+  IN_HAND:{l:'In Hand'}, DEPOSITED:{l:'Deposited'}, CLEARED:{l:'Cleared'},
+  BOUNCED:{l:'Bounced'}, REPLACED:{l:'Replaced'}, RETURNED:{l:'Returned'},
+  POSTPONED:{l:'Postponed'}, CANCELLED:{l:'Cancelled'}
+};
+const OPEN_STATUSES = ['IN_HAND','POSTPONED'];      // physically with us, not yet banked
+const DB_KEY = 'pdc_register_db_v1';
+
+let db = null;
+let persistent = false;
+let saveTimer = null;
+
+/* ---------- storage adapter ---------- */
+const store = {
+  async get(){ 
+    if (window.storage){ 
+      try{ const r = await window.storage.get(DB_KEY); persistent = true; return r ? JSON.parse(r.value) : null; }
+      catch(e){ persistent = true; return null; } // key not found
+    }
+    persistent = false; return null;
+  },
+  async set(data){
+    if (window.storage){
+      try{ await window.storage.set(DB_KEY, JSON.stringify(data)); return true; }catch(e){ console.error(e); return false; }
+    }
+    return false;
+  }
+};
+
+function blankDB(){
+  return {
+    settings:{ company:'Al Hamad Automobiles Co. W.L.L.', currency:'QAR', user:'Accounts', horizon:7, serial:1, depSerial:1, dealSerial:1 },
+    parties:[], banks:[], accounts:[], departments:[], cheques:[], deposits:[], activity:[],
+    users:[], salesmen:[], vehicles:[], deals:[]
+  };
+}
+function seedMasters(d){
+  const banks = ['Doha Bank','QNB','Commercial Bank','QIB','Masraf Al Rayan','Dukhan Bank','Al Khalij / QNB','Ahli Bank','HSBC Qatar','Standard Chartered','Arab Bank'];
+  banks.forEach(b=>{ if(!d.banks.some(x=>x.name===b)) d.banks.push({id:uid(),name:b}); });
+  const depts = ['Vehicles','Heavy Equipment','Spare Parts','Service','Rental','General'];
+  depts.forEach(x=>{ if(!d.departments.some(y=>y.name===x)) d.departments.push({id:uid(),name:x}); });
+  if(!d.accounts.length){
+    d.accounts.push({id:uid(),name:'Doha Bank — Current 110900',bank:'Doha Bank',accNo:'110900'});
+    d.accounts.push({id:uid(),name:'QNB — Main Collection',bank:'QNB',accNo:''});
+  }
+  if(!d.vehicles.length){
+    d.vehicles.push({id:uid(),name:'JAC HFC1037D3ESV (T8-Diesel) 4*4 WORK',modelNo:'2026',newUsed:'NEW',
+      sellingPrice:68000,systemPrice:72000,smPrice:68000,warranty:'JAC T8 warranted for (05) Years or 250,000 Kms'});
+  }
+  if(!d.salesmen.length) d.salesmen.push({id:uid(),name:'Mr. ABOBAKER EL HEFNI'});
+}
+
+/* ---------- utils ---------- */
+const uid = () => 'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const todayISO = () => new Date().toISOString().slice(0,10);
+function fmtMoney(n, cur){ if(n==null||isNaN(n)) return '—';
+  return (cur||db.settings.currency||'QAR')+' '+Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function fmtN(n){ return Number(n||0).toLocaleString('en-US',{maximumFractionDigits:0}); }
+function fmtD(iso){ if(!iso) return '—'; const [y,m,d]=iso.split('-'); return `${d}.${m}.${y}`; }
+function daysTo(iso){ if(!iso) return null;
+  const a = new Date(todayISO()+'T00:00:00'), b = new Date(iso+'T00:00:00');
+  return Math.round((b-a)/86400000); }
+/* step N months keeping the same day (01.07 → 01.08 → 01.09; 31 Jan → 28 Feb) */
+function addMonthsKeepDay(iso,m){
+  const [y,mo,d]=iso.split('-').map(Number);
+  const t=new Date(Date.UTC(y,mo-1+m,1));
+  const dim=new Date(Date.UTC(t.getUTCFullYear(),t.getUTCMonth()+1,0)).getUTCDate();
+  t.setUTCDate(Math.min(d,dim));
+  return t.toISOString().slice(0,10);
+}
+function partyName(id){ const p = db.parties.find(p=>p.id===id); return p?p.name:'(unknown party)'; }
+function nowStamp(){ const d=new Date(); return d.toISOString().slice(0,16).replace('T',' '); }
+
+/* Number → words (Qatari Riyals) */
+function numWords(n){
+  const ones=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'];
+  const tens=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+  function u999(x){ let s='';
+    if(x>=100){ s+=ones[Math.floor(x/100)]+' Hundred'; x%=100; if(x)s+=' '; }
+    if(x>=20){ s+=tens[Math.floor(x/10)]; x%=10; if(x)s+='-'+ones[x]; } else if(x>0){ s+=ones[x]; }
+    return s; }
+  n = Math.round(n*100)/100;
+  const whole = Math.floor(n), dir = Math.round((n-whole)*100);
+  if(whole===0 && dir===0) return 'Zero';
+  const grp=[['Billion',1e9],['Million',1e6],['Thousand',1e3]];
+  let r=whole, out=[];
+  for(const [nm,v] of grp){ if(r>=v){ out.push(u999(Math.floor(r/v))+' '+nm); r%=v; } }
+  if(r>0) out.push(u999(r));
+  let s = (out.join(' ')||'Zero')+' Riyals';
+  if(dir>0) s+=' and '+u999(dir)+' Dirhams';
+  return s+' Only';
+}
+
+/* ---------- persistence ---------- */
+async function saveDB(){
+  const el=$('#saveState'); el.classList.add('saving'); $('#saveTxt').textContent='Saving…';
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(async ()=>{
+    const ok = await store.set(db);
+    el.classList.remove('saving');
+    $('#saveTxt').textContent = ok ? 'Saved' : 'In memory — use Backup!';
+  }, 350);
+}
+function logAct(txt){ db.activity.unshift({t:nowStamp(),txt}); if(db.activity.length>200) db.activity.length=200; }
+function chqLog(c, action, note){ (c.history=c.history||[]).push({t:nowStamp(),u:db.settings.user,action,note:note||''}); }
+
+/* ---------- toast ---------- */
+function toast(msg, err){ const t=document.createElement('div'); t.className='toast '+(err?'err':'ok'); t.textContent=msg;
+  $('#toasts').appendChild(t); setTimeout(()=>{t.style.opacity=0; setTimeout(()=>t.remove(),300)},3200); }
+
+/* ---------- modal ---------- */
+function openModal(title, bodyHTML, buttons){
+  $('#mTitle').textContent=title; $('#mBd').innerHTML=bodyHTML;
+  const ft=$('#mFt'); ft.innerHTML='';
+  (buttons||[]).forEach(b=>{ const btn=document.createElement('button'); btn.className='btn '+(b.cls||''); btn.textContent=b.label;
+    btn.onclick=()=>{ if(b.onClick && b.onClick()===false) return; };
+    ft.appendChild(btn); });
+  $('#modal').classList.add('on');
+}
+function closeModal(){ $('#modal').classList.remove('on'); $('#modal .mbox').classList.remove('wide'); }
+$('#mClose').onclick=closeModal;
+$('#modal').addEventListener('click',e=>{ if(e.target.id==='modal') closeModal(); });
+
+/* ---------- derived helpers ---------- */
+function chequeAgeBucket(c){
+  const d = daysTo(c.chequeDate);
+  if(d===null) return 'No date';
+  if(d<=0) return 'Matured';
+  if(d<=7) return '1–7 days';
+  if(d<=30) return '8–30 days';
+  if(d<=90) return '31–90 days';
+  if(d<=180) return '91–180 days';
+  if(d<=365) return '181–365 days';
+  return 'Over 1 year';
+}
+function openCheques(){ return db.cheques.filter(c=>OPEN_STATUSES.includes(c.status)); }
+
+/* =========================================================
+   Navigation & dashboard
+========================================================= */
+const PAGE_META = {
+  dashboard:['Dashboard','Treasury overview as of today'],
+  register:['PDC Register','Every cheque, its maturity and its status'],
+  new:['New PDC entry','Record received or issued post-dated cheques'],
+  deposits:['Deposits','Bank-in matured cheques and track clearance'],
+  deals:['Vehicle deals','Deal summaries in your sales-sheet format'],
+  masters:['Master data','Parties, banks, accounts and departments'],
+  reports:['Reports','Ageing, party summaries and reconciliations'],
+  data:['Import / Export','Bring in your Excel register, back everything up'],
+  settings:['Settings','Company, operator and alert preferences']
+};
+let currentPage='dashboard';
+function go(page){
+  currentPage=page;
+  $$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.page===page));
+  $$('section.page').forEach(s=>s.classList.toggle('on',s.id==='page-'+page));
+  const [t,c]=PAGE_META[page]; $('#pgTitle').textContent=t; $('#pgCrumb').textContent=c;
+  if(page==='dashboard') renderDashboard();
+  if(page==='register') renderRegister();
+  if(page==='deposits') renderDeposits();
+  if(page==='deals') renderDeals();
+  if(page==='masters') renderMasters();
+  if(page==='reports') renderReport();
+  if(page==='new' && !$('#pdcId').value) resetForm();
+}
+$('#nav').addEventListener('click',e=>{ const a=e.target.closest('a'); if(!a) return; e.preventDefault(); go(a.dataset.page); });
+$('#btnQuickNew').onclick=()=>{ resetForm(); go('new'); };
+
+function updateNavCounts(){
+  const open=openCheques();
+  $('#nInHand').textContent=open.length;
+  const matured=open.filter(c=>daysTo(c.chequeDate)<=0).length;
+  $('#nInHand').classList.toggle('hot',matured>0);
+  $('#nDep').textContent=db.deposits.filter(d=>db.cheques.some(c=>c.depositId===d.id&&c.status==='DEPOSITED')).length;
+  $('#nDeals').textContent=(db.deals||[]).length;
+}
+
+/* ---------- dashboard ---------- */
+let charts={};
+function killChart(k){ if(charts[k]){charts[k].destroy(); delete charts[k];} }
+
+function renderDashboard(){
+  const rec = db.cheques.filter(c=>c.direction!=='issued');
+  const open = rec.filter(c=>OPEN_STATUSES.includes(c.status));
+  const matured = open.filter(c=>daysTo(c.chequeDate)<=0);
+  const H = db.settings.horizon||7;
+  const due7 = open.filter(c=>{const d=daysTo(c.chequeDate); return d>0&&d<=H;});
+  const due30 = open.filter(c=>{const d=daysTo(c.chequeDate); return d>0&&d<=30;});
+  const deposited = rec.filter(c=>c.status==='DEPOSITED');
+  const bounced = rec.filter(c=>c.status==='BOUNCED');
+  const mon = todayISO().slice(0,7);
+  const clearedM = rec.filter(c=>c.status==='CLEARED'&&(c.clearedOn||'').startsWith(mon));
+  const issuedOpen = db.cheques.filter(c=>c.direction==='issued'&&OPEN_STATUSES.concat(['DEPOSITED']).includes(c.status));
+  const sum=a=>a.reduce((s,c)=>s+(+c.amount||0),0);
+
+  const K=[
+    ['PDC in hand',fmtN(open.length)+' chq',fmtMoney(sum(open)),'var(--blue)','IN_HAND'],
+    ['Matured — action now',fmtN(matured.length)+' chq',fmtMoney(sum(matured)),'var(--red)','MATURED'],
+    ['Due in '+H+' days',fmtN(due7.length)+' chq',fmtMoney(sum(due7)),'var(--amber)','DUE7'],
+    ['Due in 30 days',fmtN(due30.length)+' chq',fmtMoney(sum(due30)),'var(--amber)','DUE30'],
+    ['Deposited — awaiting clearance',fmtN(deposited.length)+' chq',fmtMoney(sum(deposited)),'var(--violet)','DEPOSITED'],
+    ['Bounced outstanding',fmtN(bounced.length)+' chq',fmtMoney(sum(bounced)),'var(--red)','BOUNCED'],
+    ['Cleared this month',fmtN(clearedM.length)+' chq',fmtMoney(sum(clearedM)),'var(--green)','CLEARED'],
+    ['Issued PDCs outstanding',fmtN(issuedOpen.length)+' chq',fmtMoney(sum(issuedOpen)),'var(--ink3)','ISSUED'],
+  ];
+  $('#kpis').innerHTML=K.map(k=>`<div class="kpi" style="--kc:${k[3]}" data-k="${k[4]}">
+    <div class="lb">${k[0]}</div><div class="v">${k[2].replace(/^(\w+) /,'<span style="font-size:12px;color:var(--faint)">$1</span> ')}</div><div class="s">${k[1]}</div></div>`).join('');
+  $$('#kpis .kpi').forEach(el=>el.onclick=()=>{ applyQuickFilter(el.dataset.k); go('register'); });
+
+  /* maturity chart — next 12 months of open cheques */
+  const labels=[],vals=[]; const base=new Date(); base.setDate(1);
+  for(let i=0;i<12;i++){ const d=new Date(base.getFullYear(),base.getMonth()+i,1);
+    const key=d.toISOString().slice(0,7);
+    labels.push(d.toLocaleDateString('en-GB',{month:'short',year:'2-digit'}));
+    vals.push(sum(open.filter(c=>(c.chequeDate||'').startsWith(key)))); }
+  $('#matTag').textContent='Open: '+fmtMoney(sum(open));
+  if(typeof Chart!=='undefined'){
+    killChart('mat');
+    charts.mat=new Chart($('#chMaturity'),{type:'bar',data:{labels,datasets:[{data:vals,backgroundColor:'#8A153888',borderColor:'#8A1538',borderWidth:1,borderRadius:4}]},
+      options:{plugins:{legend:{display:false},tooltip:{callbacks:{label:x=>fmtMoney(x.raw)}}},scales:{y:{ticks:{callback:v=>fmtN(v/1000)+'k'}},x:{grid:{display:false}}},maintainAspectRatio:false}});
+    killChart('st');
+    const stC={}; rec.forEach(c=>stC[c.status]=(stC[c.status]||0)+(+c.amount||0));
+    const stKeys=Object.keys(stC);
+    const stColor={IN_HAND:'#20618F',DEPOSITED:'#6B4E9B',CLEARED:'#1E7E4F',BOUNCED:'#C22F2F',REPLACED:'#B7791F',RETURNED:'#8A97A3',POSTPONED:'#A56A12',CANCELLED:'#C4CCD3'};
+    charts.st=new Chart($('#chStatus'),{type:'doughnut',data:{labels:stKeys.map(k=>STATUSES[k].l),datasets:[{data:stKeys.map(k=>stC[k]),backgroundColor:stKeys.map(k=>stColor[k]),borderWidth:2,borderColor:'#fff'}]},
+      options:{plugins:{legend:{position:'right',labels:{boxWidth:11,font:{size:11}}},tooltip:{callbacks:{label:x=>' '+fmtMoney(x.raw)}}},cutout:'58%',maintainAspectRatio:false}});
+    killChart('pp');
+    const pC={}; open.forEach(c=>{const n=partyName(c.partyId); pC[n]=(pC[n]||0)+(+c.amount||0);});
+    const top=Object.entries(pC).sort((a,b)=>b[1]-a[1]).slice(0,8);
+    charts.pp=new Chart($('#chParties'),{type:'bar',data:{labels:top.map(x=>x[0].length>26?x[0].slice(0,25)+'…':x[0]),datasets:[{data:top.map(x=>x[1]),backgroundColor:'#1D324288',borderColor:'#1D3242',borderWidth:1,borderRadius:4}]},
+      options:{indexAxis:'y',plugins:{legend:{display:false},tooltip:{callbacks:{label:x=>fmtMoney(x.raw)}}},scales:{x:{ticks:{callback:v=>fmtN(v/1000)+'k'}},y:{grid:{display:false},ticks:{font:{size:11}}}},maintainAspectRatio:false}});
+  }
+
+  /* alerts */
+  const alerts=[];
+  matured.slice().sort((a,b)=>a.chequeDate.localeCompare(b.chequeDate)).forEach(c=>alerts.push({ic:'⚠',bg:'var(--redT)',fg:'var(--red)',
+    t1:`${partyName(c.partyId)} — chq ${c.chequeNo}`,t2:`Matured ${fmtD(c.chequeDate)} (${Math.abs(daysTo(c.chequeDate))} days ago) — deposit, reschedule or return`,amt:c.amount,id:c.id}));
+  due7.forEach(c=>alerts.push({ic:'◔',bg:'var(--amberT)',fg:'var(--amber)',
+    t1:`${partyName(c.partyId)} — chq ${c.chequeNo}`,t2:`Due ${fmtD(c.chequeDate)} (in ${daysTo(c.chequeDate)} days)`,amt:c.amount,id:c.id}));
+  bounced.forEach(c=>alerts.push({ic:'✕',bg:'var(--redT)',fg:'var(--red)',
+    t1:`${partyName(c.partyId)} — chq ${c.chequeNo} BOUNCED`,t2:c.bounceReason||'Follow up with customer for replacement',amt:c.amount,id:c.id}));
+  rec.filter(c=>OPEN_STATUSES.includes(c.status)&&!c.titan).forEach(c=>alerts.push({ic:'▤',bg:'var(--blueT)',fg:'var(--blue)',
+    t1:`${partyName(c.partyId)} — chq ${c.chequeNo}`,t2:'Not recorded in Titan DMS yet',amt:c.amount,id:c.id}));
+  $('#alertCount').textContent=alerts.length+' items';
+  $('#alerts').innerHTML=alerts.length?alerts.slice(0,25).map(a=>`<div class="ai" data-id="${a.id}">
+      <div class="ic" style="background:${a.bg};color:${a.fg}">${a.ic}</div>
+      <div class="tx"><div class="t1">${esc(a.t1)}</div><div class="t2">${esc(a.t2)}</div></div>
+      <div class="amt">${fmtMoney(a.amt)}</div></div>`).join('')
+    :'<div class="empty"><div class="big">✓</div>Nothing needs attention. All cheques are on schedule.</div>';
+  $$('#alerts .ai').forEach(el=>el.onclick=()=>openDrawer(el.dataset.id));
+
+  $('#activity').innerHTML=db.activity.length?db.activity.slice(0,10).map(a=>`<div class="ai" style="cursor:default">
+      <div class="ic" style="background:var(--line2);color:var(--muted)">·</div>
+      <div class="tx"><div class="t1">${esc(a.txt)}</div><div class="t2">${a.t}</div></div></div>`).join('')
+    :'<div class="empty">Activity will appear here as you work.</div>';
+  updateNavCounts();
+}
+
+/* quick filters from KPI clicks / chips */
+let quick='ALL';
+function applyQuickFilter(k){ quick=k; state.page=1; }
+
+/* =========================================================
+   Register: filtering, table, drawer, actions
+========================================================= */
+const state={ page:1, per:50, sort:'chequeDate', dir:1, sel:new Set() };
+
+const CHIP_DEFS=[
+  ['ALL','All'],['IN_HAND','In hand'],['MATURED','Matured'],['DUE7','Due soon'],['ADV','Advance'],
+  ['DEPOSITED','Deposited'],['BOUNCED','Bounced'],['POSTPONED','Postponed'],['CLEARED','Cleared'],['NOTITAN','Not in Titan']
+];
+function chipMatch(c,k){
+  const d=daysTo(c.chequeDate);
+  switch(k){
+    case 'ALL': return true;
+    case 'IN_HAND': return OPEN_STATUSES.includes(c.status);
+    case 'MATURED': return OPEN_STATUSES.includes(c.status)&&d!==null&&d<=0;
+    case 'DUE7': return OPEN_STATUSES.includes(c.status)&&d>0&&d<=(db.settings.horizon||7);
+    case 'DUE30': return OPEN_STATUSES.includes(c.status)&&d>0&&d<=30;
+    case 'NOTITAN': return OPEN_STATUSES.includes(c.status)&&!c.titan;
+    case 'ADV': return c.category==='Advance payment'&&c.status!=='CLEARED'&&c.status!=='CANCELLED';
+    case 'ISSUED': return c.direction==='issued';
+    default: return c.status===k;
+  }
+}
+function filteredCheques(){
+  const q=($('#fSearch').value||'').toLowerCase();
+  const fp=$('#fParty').value, fs=$('#fStatus').value, fd=$('#fDept').value, fdir=$('#fDir').value;
+  const from=$('#fFrom').value, to=$('#fTo').value;
+  let rows=db.cheques.filter(c=>{
+    if(!chipMatch(c,quick)) return false;
+    if(fp&&c.partyId!==fp) return false;
+    if(fs&&c.status!==fs) return false;
+    if(fd&&c.department!==fd) return false;
+    if(fdir&&(c.direction||'received')!==fdir) return false;
+    if(from&&c.chequeDate<from) return false;
+    if(to&&c.chequeDate>to) return false;
+    if(q){ const hay=(partyName(c.partyId)+' '+c.chequeNo+' '+(c.bank||'')+' '+(c.remarks||'')+' '+(c.invoiceRef||'')+' '+(c.lpoRef||'')).toLowerCase();
+      if(!hay.includes(q)) return false; }
+    return true;
+  });
+  const key=state.sort;
+  rows.sort((a,b)=>{ let va,vb;
+    if(key==='party'){va=partyName(a.partyId);vb=partyName(b.partyId);}
+    else if(key==='due'){va=daysTo(a.chequeDate)??9e9;vb=daysTo(b.chequeDate)??9e9;}
+    else if(key==='amount'){va=+a.amount||0;vb=+b.amount||0;}
+    else if(key==='serial'){va=+a.serial||0;vb=+b.serial||0;}
+    else {va=a[key]??'';vb=b[key]??'';}
+    return (va>vb?1:va<vb?-1:0)*state.dir; });
+  return rows;
+}
+function renderRegister(){
+  /* chips with counts */
+  $('#regChips').innerHTML=CHIP_DEFS.map(([k,l])=>{
+    const n=db.cheques.filter(c=>chipMatch(c,k)).length;
+    return `<button class="chip ${quick===k?'on':''}" data-k="${k}">${l}<span class="n">${n}</span></button>`;}).join('');
+  $$('#regChips .chip').forEach(b=>b.onclick=()=>{quick=b.dataset.k;state.page=1;renderRegister();});
+
+  /* selects (fill once per render, preserve value) */
+  fillSelect($('#fParty'),db.parties.map(p=>[p.id,p.name]),'All parties');
+  fillSelect($('#fStatus'),Object.keys(STATUSES).map(k=>[k,STATUSES[k].l]),'All statuses');
+  fillSelect($('#fDept'),db.departments.map(d=>[d.name,d.name]),'All departments');
+
+  const rows=filteredCheques();
+  const total=rows.reduce((s,c)=>s+(+c.amount||0),0);
+  const pages=Math.max(1,Math.ceil(rows.length/state.per));
+  if(state.page>pages) state.page=pages;
+  const slice=rows.slice((state.page-1)*state.per,state.page*state.per);
+
+  $('#regBody').innerHTML=slice.length?slice.map(c=>{
+    const d=daysTo(c.chequeDate);
+    const dueCls=d===null?'':d<=0?'due-neg':d<=(db.settings.horizon||7)?'due-soon':'';
+    const dueTxt=d===null?'—':d<0?Math.abs(d)+'d over':d===0?'Today':d+'d';
+    const od=OPEN_STATUSES.includes(c.status)&&d!==null&&d<=0;
+    return `<tr class="${od?'overdue':''}" data-id="${c.id}">
+      <td><input type="checkbox" class="rowSel" data-id="${c.id}" ${state.sel.has(c.id)?'checked':''} ${OPEN_STATUSES.includes(c.status)?'':'disabled'}></td>
+      <td class="mono">${c.serial||''}${c.direction==='issued'?' <span class="tag">OUT</span>':''}${c.category==='Advance payment'?' <span class="tag notitan">ADV</span>':''}</td>
+      <td>${esc(partyName(c.partyId))}</td>
+      <td class="mono">${esc(c.chequeNo)}</td>
+      <td>${esc(c.bank||'—')}</td>
+      <td class="mono">${fmtD(c.chequeDate)}</td>
+      <td class="num mono ${dueCls}">${dueTxt}</td>
+      <td class="amt">${fmtMoney(c.amount,c.currency)}</td>
+      <td>${esc(c.department||'—')}</td>
+      <td><span class="tag ${c.titan?'titan':'notitan'} titanTgl" data-t="${c.id}" title="Click to toggle Titan status" style="cursor:pointer">${c.titan?'Titan ✓':'Pending'}</span></td>
+      <td><span class="pill ${c.status}">${STATUSES[c.status].l}</span></td></tr>`;
+  }).join('')
+  :`<tr><td colspan="11"><div class="empty"><div class="big">🗂</div>No cheques match. Add one with <b>New PDC</b> or import your Excel register.</div></td></tr>`;
+
+  $('#regFoot').innerHTML=`<tr><td colspan="7">Total — ${fmtN(rows.length)} cheques</td><td class="amt">${fmtMoney(total)}</td><td colspan="3"></td></tr>`;
+  $('#pgInfo').textContent=`Page ${state.page} of ${pages} · showing ${slice.length} of ${fmtN(rows.length)}`;
+  $('#pgPrev').disabled=state.page<=1; $('#pgNext').disabled=state.page>=pages;
+
+  $$('#regBody tr[data-id]').forEach(tr=>tr.onclick=e=>{ if(e.target.classList.contains('rowSel'))return; openDrawer(tr.dataset.id); });
+  $$('.rowSel').forEach(cb=>cb.onchange=()=>{ cb.checked?state.sel.add(cb.dataset.id):state.sel.delete(cb.dataset.id); syncBulk(); });
+  $$('.titanTgl').forEach(el=>el.onclick=e=>{ e.stopPropagation(); toggleTitan(el.dataset.t); renderRegister(); });
+  syncBulk(); updateNavCounts();
+}
+function fillSelect(sel,pairs,firstLabel){
+  const v=sel.value;
+  sel.innerHTML=`<option value="">${firstLabel}</option>`+pairs.map(([val,l])=>`<option value="${esc(val)}">${esc(l)}</option>`).join('');
+  sel.value=v;
+}
+function syncBulk(){ $('#btnBulkDeposit').disabled=state.sel.size===0;
+  $('#btnBulkDeposit').textContent=`⛁ Deposit selected (${state.sel.size})`; }
+['fSearch','fParty','fStatus','fDept','fDir','fFrom','fTo'].forEach(id=>$('#'+id).addEventListener('input',()=>{state.page=1;renderRegister();}));
+$('#fClear').onclick=()=>{['fSearch','fParty','fStatus','fDept','fDir','fFrom','fTo'].forEach(id=>$('#'+id).value=''); quick='ALL'; state.page=1; renderRegister();};
+$('#pgPrev').onclick=()=>{state.page--;renderRegister();};
+$('#pgNext').onclick=()=>{state.page++;renderRegister();};
+$('#selAll').onchange=e=>{ const rows=filteredCheques().slice((state.page-1)*state.per,state.page*state.per);
+  rows.forEach(c=>{ if(OPEN_STATUSES.includes(c.status)){ e.target.checked?state.sel.add(c.id):state.sel.delete(c.id);} }); renderRegister(); };
+$$('#regTbl thead th[data-s]').forEach(th=>th.onclick=()=>{ const k=th.dataset.s;
+  if(state.sort===k) state.dir*=-1; else {state.sort=k;state.dir=1;} renderRegister(); });
+
+/* ---------- drawer (cheque leaf) ---------- */
+function openDrawer(id){
+  const c=db.cheques.find(x=>x.id===id); if(!c) return;
+  const p=db.parties.find(x=>x.id===c.partyId)||{};
+  $('#dTitle').textContent=`Cheque ${c.chequeNo} — ${STATUSES[c.status].l}`;
+  const d=daysTo(c.chequeDate);
+  const acts=[];
+  const admin=isAdmin();
+  if(admin){
+    if(OPEN_STATUSES.includes(c.status)){
+      acts.push(`<button class="btn grn sm" data-a="deposit">⛁ Deposit</button>`);
+      acts.push(`<button class="btn sm" data-a="postpone">↷ Reschedule date</button>`);
+      acts.push(`<button class="btn sm" data-a="return">⇤ Return to party</button>`);
+      acts.push(`<button class="btn sm" data-a="cancel">∅ Cancel</button>`);
+    }
+    if(c.status==='DEPOSITED'){
+      acts.push(`<button class="btn grn sm" data-a="clear">✓ Mark cleared</button>`);
+      acts.push(`<button class="btn dng sm" data-a="bounce">✕ Mark bounced</button>`);
+    }
+    if(c.status==='BOUNCED'){
+      acts.push(`<button class="btn sm" data-a="replace">⇄ Record replacement</button>`);
+      acts.push(`<button class="btn grn sm" data-a="clear">✓ Settled / cleared</button>`);
+      acts.push(`<button class="btn sm" data-a="redeposit">⛁ Re-deposit</button>`);
+    }
+    if(c.status==='POSTPONED') acts.push(`<button class="btn sm" data-a="replace">⇄ Record replacement</button>`);
+  }
+  if(can('edit')) acts.push(`<button class="btn sm" data-a="edit">✎ Edit</button>`);
+  if(admin) acts.push(`<button class="btn dng sm" data-a="delete">🗑 Delete</button>`);
+  if(!acts.length && !can('edit')) acts.push(`<span class="hint" style="padding:6px 2px">View-only access — no changes permitted.</span>`);
+
+  $('#dBody').innerHTML=`
+    <div class="leaf">
+      <div class="bank">${esc(c.bank||'Bank')}</div>
+      <div class="branch">${esc(c.branch||'Qatar')}</div>
+      <div class="daterow"><div class="lbl">Date</div><div class="dv">${fmtD(c.chequeDate)}</div></div>
+      <div class="payline">${c.direction==='issued'?'Pay to':'Received from'}<br><b>${esc(partyName(c.partyId))}</b></div>
+      <div class="amtrow"><div class="words">${esc(numWords(+c.amount||0))}</div>
+        <div class="box">${fmtMoney(c.amount,c.currency)}</div></div>
+      <div class="micr">⑆ ${esc(c.chequeNo)} ⑆ ${esc((c.bank||'').toUpperCase().slice(0,12))} ⑈</div>
+    </div>
+    <div class="dmeta">
+      <div class="it"><span class="k">Status</span><span class="v"><span class="pill ${c.status}">${STATUSES[c.status].l}</span></span></div>
+      <div class="it"><span class="k">Due</span><span class="v ${d!==null&&d<=0&&OPEN_STATUSES.includes(c.status)?'due-neg':''}">${d===null?'—':d<0?Math.abs(d)+' days overdue':d===0?'Today':'in '+d+' days'}</span></div>
+      <div class="it"><span class="k">Direction</span><span class="v">${c.direction==='issued'?'Issued to supplier':'Received from customer'}</span></div>
+      <div class="it"><span class="k">Department</span><span class="v">${esc(c.department||'—')}</span></div>
+      <div class="it"><span class="k">Received on</span><span class="v">${fmtD(c.receivedDate)}</span></div>
+      <div class="it"><span class="k">Titan DMS</span><span class="v"><span class="tag ${c.titan?'titan':'notitan'} titanTgl" data-t="${c.id}" style="cursor:pointer" title="Click to toggle">${c.titan?'Recorded ✓':'Not recorded'}</span></span></div>
+      <div class="it"><span class="k">Category</span><span class="v">${esc(c.category||'Payment')}</span></div>
+      <div class="it"><span class="k">Deal status</span><span class="v">${esc(c.dealStatus||'—')}</span></div>
+      <div class="it"><span class="k">Brought by</span><span class="v">${esc(c.salesmanId?smName(c.salesmanId):'—')}</span></div>
+      ${c.prevDate?`<div class="it"><span class="k">Previous date</span><span class="v">${fmtD(c.prevDate)} → ${fmtD(c.chequeDate)}</span></div>`:''}
+      ${OPEN_STATUSES.includes(c.status)&&d!==null&&d<=0?`<div class="it"><span class="k">Validity expires</span><span class="v ${daysTo(plusDays(c.chequeDate,180))<=0?'due-neg':daysTo(plusDays(c.chequeDate,180))<=30?'due-soon':''}">${fmtD(plusDays(c.chequeDate,180))} (${daysTo(plusDays(c.chequeDate,180))<=0?'EXPIRED — stale cheque':daysTo(plusDays(c.chequeDate,180))+' days left'})</span></div>`:''}
+      <div class="it"><span class="k">Invoice / SO</span><span class="v">${esc(c.invoiceRef||'—')}</span></div>
+      <div class="it"><span class="k">LPO / contract</span><span class="v">${esc(c.lpoRef||'—')}</span></div>
+      <div class="it"><span class="k">Location</span><span class="v">${esc(c.location||'—')}</span></div>
+      <div class="it"><span class="k">Party contact</span><span class="v">${esc(p.phone||p.contact||'—')}</span></div>
+      ${c.depositId?`<div class="it"><span class="k">Deposit slip</span><span class="v">${esc(depRef(c.depositId))}</span></div>`:''}
+      ${c.bounceReason?`<div class="it"><span class="k">Bounce reason</span><span class="v" style="color:var(--red)">${esc(c.bounceReason)}</span></div>`:''}
+      ${c.replacedById?`<div class="it"><span class="k">Replaced by</span><span class="v">${esc(chqRefOf(c.replacedById))}</span></div>`:''}
+      ${c.replacesId?`<div class="it"><span class="k">Replaces</span><span class="v">${esc(chqRefOf(c.replacesId))}</span></div>`:''}
+      <div class="it" style="grid-column:1/-1"><span class="k">Remarks</span><span class="v">${esc(c.remarks||'—')}</span></div>
+    </div>
+    <div class="dacts" id="dActs">${acts.join('')}</div>
+    <div class="hist"><h4>History</h4>${(c.history||[]).slice().reverse().map(h=>`
+      <div class="ev"><span class="t">${h.t}</span><span class="a">${esc(h.action)}</span><span>${esc(h.note||'')} <i style="color:var(--faint)">— ${esc(h.u||'')}</i></span></div>`).join('')||'<div class="empty">No history yet.</div>'}</div>`;
+  $('#dActs').querySelectorAll('button').forEach(b=>b.onclick=()=>chequeAction(c.id,b.dataset.a));
+  const tt=$('#dBody').querySelector('.titanTgl'); if(tt) tt.onclick=()=>{ toggleTitan(c.id); openDrawer(c.id); refreshAll(); };
+  $('#drawer').classList.add('on'); $('#ovl').classList.add('on');
+}
+function closeDrawer(){ $('#drawer').classList.remove('on'); $('#ovl').classList.remove('on'); }
+$('#dClose').onclick=closeDrawer; $('#ovl').onclick=closeDrawer;
+function chqRefOf(id){ const c=db.cheques.find(x=>x.id===id); return c?`Chq ${c.chequeNo} (${fmtD(c.chequeDate)})`:'—'; }
+function depRef(id){ const dp=db.deposits.find(x=>x.id===id); return dp?dp.ref:'—'; }
+
+/* ---------- actions ---------- */
+function chequeAction(id,a){
+  const c=db.cheques.find(x=>x.id===id); if(!c) return;
+  /* role gate: viewers can't change anything; editors can edit but not delete or change status */
+  if(!can('edit') && a!=='view'){ toast('You have view-only access',true); return; }
+  const statusActions=['deposit','clear','bounce','postpone','return','cancel','replace','redeposit','uncancel','unreturn'];
+  if(a==='delete' && !can('delete')){ toast('Only the admin can delete cheques',true); return; }
+  if(statusActions.includes(a) && !isAdmin()){ toast('Only the admin can change cheque status',true); return; }
+  const ref=`${partyName(c.partyId)} chq ${c.chequeNo}`;
+  if(a==='edit'){ closeDrawer(); loadForm(c); go('new'); return; }
+  if(a==='delete'){
+    openModal('Delete cheque',`<p>Delete <b>${esc(ref)}</b> for <b>${fmtMoney(c.amount)}</b>? This cannot be undone. If the cheque was returned or cancelled, prefer marking it so instead — deletion removes the audit trail.</p>`,
+      [{label:'Keep it',onClick:closeModal},{label:'Delete',cls:'dng',onClick:()=>{ db.cheques=db.cheques.filter(x=>x.id!==id);
+        logAct(`Deleted ${ref}`); saveDB(); closeModal(); closeDrawer(); refreshAll(); toast('Cheque deleted'); }}]); return; }
+  if(a==='deposit'||a==='redeposit'){ closeDrawer(); openDepositModal([id]); return; }
+  if(a==='clear'){
+    c.status='CLEARED'; c.clearedOn=todayISO(); chqLog(c,'Cleared','Funds realised');
+    logAct(`Cleared ${ref} — ${fmtMoney(c.amount)}`); saveDB(); openDrawer(id); refreshAll(); toast('Marked cleared'); return; }
+  if(a==='bounce'){
+    openModal('Mark bounced',`<div class="fg"><label>Bounce / return reason</label>
+      <select id="bR"><option>Insufficient funds</option><option>Signature differs</option><option>Account closed</option><option>Stop payment by drawer</option><option>Technical / date error</option><option>Other</option></select>
+      <label style="margin-top:10px">Note</label><textarea id="bN" rows="2"></textarea></div>`,
+      [{label:'Cancel',onClick:closeModal},{label:'Mark bounced',cls:'dng',onClick:()=>{
+        c.status='BOUNCED'; c.bounceReason=$('#bR').value+($('#bN').value?' — '+$('#bN').value:''); c.bouncedOn=todayISO();
+        chqLog(c,'Bounced',c.bounceReason); logAct(`Bounced ${ref} — ${fmtMoney(c.amount)}`);
+        saveDB(); closeModal(); openDrawer(id); refreshAll(); toast('Marked bounced',true); }}]); return; }
+  if(a==='postpone'){
+    const dd=daysTo(c.chequeDate), exp=plusDays(c.chequeDate,180), de=daysTo(exp);
+    openModal('Reschedule cheque date',`
+      <div class="dmeta" style="margin:0 0 14px;grid-template-columns:1fr">
+        <div class="it"><span class="k">Current cheque date</span><span class="v">${fmtD(c.chequeDate)} ${dd<=0?`<span class="due-neg">(matured ${Math.abs(dd)} days ago)</span>`:`(due in ${dd} days)`}</span></div>
+        <div class="it"><span class="k">Bank validity (180 days) expires</span><span class="v ${de<=0?'due-neg':de<=30?'due-soon':''}">${fmtD(exp)} ${de<=0?`— EXPIRED ${Math.abs(de)} days ago, cheque is stale`:`(${de} days left)`}</span></div>
+      </div>
+      <div class="fg"><label>New maturity / reschedule date</label><input type="date" id="pD" value="${c.chequeDate}">
+      <label style="margin-top:10px">Approval / note</label><input id="pN" placeholder="As per management approval"></div>`,
+      [{label:'Cancel',onClick:closeModal},{label:'Reschedule',cls:'pri',onClick:()=>{
+        const nd=$('#pD').value; if(!nd){toast('Pick a date',true);return false;}
+        chqLog(c,'Rescheduled',`From ${fmtD(c.chequeDate)} → to ${fmtD(nd)}. ${$('#pN').value||''}`);
+        c.prevDate=c.chequeDate; c.chequeDate=nd; c.status='POSTPONED';
+        logAct(`Rescheduled ${ref} to ${fmtD(nd)}`); saveDB(); closeModal(); openDrawer(id); refreshAll(); toast('Date rescheduled'); }}]); return; }
+  if(a==='return'){
+    openModal('Return cheque to party',`<p>Hand the physical cheque back to <b>${esc(partyName(c.partyId))}</b>? Record who collected it.</p>
+      <div class="fg"><label>Collected by / note</label><input id="rN"></div>`,
+      [{label:'Cancel',onClick:closeModal},{label:'Confirm return',cls:'pri',onClick:()=>{
+        c.status='RETURNED'; c.location='Returned to party'; chqLog(c,'Returned',$('#rN').value);
+        logAct(`Returned ${ref} to party`); saveDB(); closeModal(); openDrawer(id); refreshAll(); toast('Marked returned'); }}]); return; }
+  if(a==='cancel'){
+    c.status='CANCELLED'; chqLog(c,'Cancelled','');
+    logAct(`Cancelled ${ref}`); saveDB(); openDrawer(id); refreshAll(); toast('Cancelled'); return; }
+  if(a==='replace'){
+    closeDrawer();
+    const n={...c,id:uid(),serial:db.settings.serial, chequeNo:'',chequeDate:'',status:'IN_HAND',history:[],replacesId:c.id,depositId:null,bounceReason:null};
+    loadForm(n,true); $('#editTag').style.display='inline-block'; $('#editTag').textContent='Replacement for chq '+c.chequeNo;
+    pendingReplaceOf=c.id; go('new'); return; }
+}
+let pendingReplaceOf=null;
+
+/* ---------- bulk deposit ---------- */
+$('#btnBulkDeposit').onclick=()=>{ if(!isAdmin()){toast('Only the admin can deposit cheques',true);return;} openDepositModal([...state.sel]); };
+function openDepositModal(ids){
+  const chqs=ids.map(i=>db.cheques.find(c=>c.id===i)).filter(c=>c&&OPEN_STATUSES.concat(['BOUNCED']).includes(c.status));
+  if(!chqs.length){toast('No depositable cheques selected',true);return;}
+  const total=chqs.reduce((s,c)=>s+(+c.amount||0),0);
+  const notDue=chqs.filter(c=>daysTo(c.chequeDate)>0).length;
+  openModal('New deposit slip',`
+    <p style="margin-bottom:10px"><b>${chqs.length}</b> cheque(s), total <b>${fmtMoney(total)}</b>.
+    ${notDue?`<br><span style="color:var(--amber)">⚠ ${notDue} cheque(s) are post-dated beyond today — banks may reject early presentation.</span>`:''}</p>
+    <div class="fg"><label>Deposit to account</label><select id="dAcc">${db.accounts.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('')}</select>
+    <label style="margin-top:10px">Deposit date</label><input type="date" id="dDate" value="${todayISO()}">
+    <label style="margin-top:10px">Slip reference (optional)</label><input id="dRef" placeholder="Auto if blank"></div>`,
+    [{label:'Cancel',onClick:closeModal},{label:'Create deposit',cls:'grn',onClick:()=>{
+      if(!db.accounts.length){toast('Add a bank account in Master Data first',true);return false;}
+      const dep={id:uid(),ref:$('#dRef').value||('DEP-'+String(db.settings.depSerial++).padStart(4,'0')),
+        date:$('#dDate').value||todayISO(),accountId:$('#dAcc').value,chequeIds:chqs.map(c=>c.id),total};
+      db.deposits.unshift(dep);
+      chqs.forEach(c=>{c.status='DEPOSITED';c.depositId=dep.id;chqLog(c,'Deposited','Slip '+dep.ref);});
+      state.sel.clear(); logAct(`Deposit ${dep.ref}: ${chqs.length} cheques, ${fmtMoney(total)}`);
+      saveDB(); closeModal(); refreshAll(); go('deposits'); selectDeposit(dep.id); toast('Deposit slip '+dep.ref+' created'); }}]);
+}
+
+/* ---------- deposits page ---------- */
+let curDep=null;
+function renderDeposits(){
+  $('#depBody').innerHTML=db.deposits.length?db.deposits.map(d=>{
+    const chqs=d.chequeIds.map(i=>db.cheques.find(c=>c.id===i)).filter(Boolean);
+    const pend=chqs.filter(c=>c.status==='DEPOSITED').length;
+    const acc=db.accounts.find(a=>a.id===d.accountId);
+    return `<tr data-id="${d.id}" style="${curDep===d.id?'background:var(--maroonT)':''}">
+      <td class="mono">${esc(d.ref)}</td><td class="mono">${fmtD(d.date)}</td><td>${esc(acc?acc.name:'—')}</td>
+      <td class="num mono">${chqs.length}</td><td class="amt">${fmtMoney(d.total)}</td>
+      <td>${pend?`<span class="pill DEPOSITED">${pend} pending</span>`:'<span class="pill CLEARED">Settled</span>'}</td></tr>`;}).join('')
+    :'<tr><td colspan="6"><div class="empty"><div class="big">⛁</div>No deposits yet. Select matured cheques in the register and press <b>Deposit selected</b>.</div></td></tr>';
+  $$('#depBody tr[data-id]').forEach(tr=>tr.onclick=()=>selectDeposit(tr.dataset.id));
+  if(curDep) renderDepDetail();
+}
+$('#btnNewDeposit').onclick=()=>{ const due=openCheques().filter(c=>daysTo(c.chequeDate)<=0&&c.direction!=='issued');
+  if(!due.length){toast('No matured in-hand cheques to deposit',true);return;} openDepositModal(due.map(c=>c.id)); };
+function selectDeposit(id){ curDep=id; renderDeposits(); renderDepDetail(); }
+function renderDepDetail(){
+  const d=db.deposits.find(x=>x.id===curDep); if(!d){$('#depDetail').innerHTML='';return;}
+  const acc=db.accounts.find(a=>a.id===d.accountId);
+  const chqs=d.chequeIds.map(i=>db.cheques.find(c=>c.id===i)).filter(Boolean);
+  $('#depDetailTitle').textContent=`Slip ${d.ref} — ${fmtD(d.date)}`;
+  $('#btnPrintSlip').style.display='inline-flex';
+  $('#depDetail').innerHTML=`
+    <div class="dmeta" style="margin-top:0">
+      <div class="it"><span class="k">Account</span><span class="v">${esc(acc?acc.name:'—')}</span></div>
+      <div class="it"><span class="k">Total</span><span class="v mono">${fmtMoney(d.total)}</span></div>
+    </div>
+    <table class="tbl mt"><thead><tr><th>Party</th><th>Chq No</th><th>Date</th><th class="num">Amount</th><th>Status</th><th></th></tr></thead>
+    <tbody>${chqs.map(c=>`<tr>
+      <td>${esc(partyName(c.partyId))}</td><td class="mono">${esc(c.chequeNo)}</td><td class="mono">${fmtD(c.chequeDate)}</td>
+      <td class="amt">${fmtMoney(c.amount)}</td><td><span class="pill ${c.status}">${STATUSES[c.status].l}</span></td>
+      <td style="white-space:nowrap">${c.status==='DEPOSITED'?`<button class="btn sm grn" data-c="${c.id}" data-a="clear">✓</button>
+        <button class="btn sm dng" data-c="${c.id}" data-a="bounce">✕</button>`:''}</td></tr>`).join('')}</tbody></table>
+    <div class="dacts">${chqs.some(c=>c.status==='DEPOSITED')?'<button class="btn grn sm" id="depClearAll">✓ Clear all pending</button>':''}</div>`;
+  $('#depDetail').querySelectorAll('button[data-c]').forEach(b=>b.onclick=()=>chequeAction(b.dataset.c,b.dataset.a==='clear'?'clear':'bounce'));
+  const ca=$('#depClearAll'); if(ca) ca.onclick=()=>{ chqs.filter(c=>c.status==='DEPOSITED').forEach(c=>{c.status='CLEARED';c.clearedOn=todayISO();chqLog(c,'Cleared','Slip '+d.ref);});
+    logAct(`Slip ${d.ref} fully cleared`); saveDB(); refreshAll(); renderDepDetail(); toast('All cleared'); };
+}
+$('#btnPrintSlip').onclick=()=>{
+  const d=db.deposits.find(x=>x.id===curDep); if(!d)return;
+  const acc=db.accounts.find(a=>a.id===d.accountId);
+  const chqs=d.chequeIds.map(i=>db.cheques.find(c=>c.id===i)).filter(Boolean);
+  printHTML(phead('Cheque Deposit Slip',`${esc(d.ref)} · ${fmtD(d.date)} · Account: ${esc(acc?acc.name:'')}`)
+    +`<table><thead><tr><th>#</th><th>Drawer / party</th><th>Cheque No</th><th>Drawee bank</th><th>Cheque date</th><th class="num">Amount (${esc(db.settings.currency)})</th></tr></thead>
+    <tbody>${chqs.map((c,i)=>`<tr><td>${i+1}</td><td>${esc(partyName(c.partyId))}</td><td>${esc(c.chequeNo)}</td><td>${esc(c.bank||'')}</td><td>${fmtD(c.chequeDate)}</td><td class="num">${fmtMoney(c.amount)}</td></tr>`).join('')}
+    <tr class="tot"><td colspan="5">Total — ${esc(numWords(d.total))}</td><td class="num">${fmtMoney(d.total)}</td></tr></tbody></table>`
+    +psign(['Prepared by — Accounts','Cashier','Received by bank']));
+};
+function printHTML(html){ $('#printArea').innerHTML=html; window.print(); }
+function phead(docTitle, meta){
+  return `<div class="lh"><div class="co">${esc(db.settings.company)}<small>TREASURY · PDC REGISTER · DOHA, QATAR</small></div>
+    <div class="doc"><div class="t">${docTitle}</div><div class="m">${meta}</div></div></div>`;
+}
+function psign(labels){
+  return `<div class="sig">${labels.map(l=>`<div>${esc(l)}</div>`).join('')}</div>
+    <div class="pf">Generated by ${esc(db.settings.user)} · ${nowStamp()} · AHA PDC Register</div>`;
+}
+function plusDays(iso,n){ const d=new Date(iso+'T00:00:00Z'); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); }
+function toggleTitan(id){
+  if(!can('edit')){ toast('You have view-only access',true); return; }
+  const c=db.cheques.find(x=>x.id===id); if(!c) return;
+  c.titan=!c.titan;
+  chqLog(c,c.titan?'Titan — recorded':'Titan — marked pending','Quick toggle');
+  logAct(`Titan ${c.titan?'✓ recorded':'set pending'} — chq ${c.chequeNo} (${partyName(c.partyId)})`);
+  saveDB(); updateNavCounts(); toast(c.titan?'Marked recorded in Titan':'Marked pending in Titan');
+}
+
+/* =========================================================
+   New / edit form
+========================================================= */
+function fillFormSelects(){
+  $('#inParty').innerHTML='<option value="">— select party —</option>'+db.parties.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')
+    +'<option value="__new">＋ Add new party…</option>';
+  $('#inBank').innerHTML='<option value="">— select bank —</option>'+db.banks.map(b=>`<option>${esc(b.name)}</option>`).join('');
+  $('#inDept').innerHTML='<option value="">—</option>'+db.departments.map(d=>`<option>${esc(d.name)}</option>`).join('');
+  if($('#inSalesman')) $('#inSalesman').innerHTML='<option value="">—</option>'+db.salesmen.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');
+}
+$('#inParty').addEventListener('change',e=>{ if(e.target.value==='__new'){ e.target.value=''; quickAddParty(v=>{ fillFormSelects(); $('#inParty').value=v; }); }});
+function quickAddParty(cb){
+  openModal('Add party',`<div class="frm"><div class="fg c12"><label>Party name <span class="req">*</span></label><input id="qpName"></div>
+    <div class="fg c6"><label>Type</label><select id="qpType"><option>Customer</option><option>Supplier</option></select></div>
+    <div class="fg c6"><label>Phone</label><input id="qpPhone"></div></div>`,
+    [{label:'Cancel',onClick:closeModal},{label:'Add party',cls:'pri',onClick:()=>{
+      const n=$('#qpName').value.trim(); if(!n){toast('Name required',true);return false;}
+      const p={id:uid(),name:n,type:$('#qpType').value,phone:$('#qpPhone').value,active:true};
+      db.parties.push(p); saveDB(); closeModal(); toast('Party added'); cb&&cb(p.id); }}]);
+}
+function resetForm(){
+  $('#pdcForm').reset(); $('#pdcId').value=''; pendingReplaceOf=null;
+  $('#formTitle').textContent='New PDC entry'; $('#editTag').style.display='none';
+  $('#inRecDate').value=todayISO(); $('#seriesBox').style.display='';
+  $('#serCount').value=1; fillFormSelects();
+}
+function loadForm(c,isNew){
+  fillFormSelects();
+  $('#pdcId').value=isNew?'':c.id;
+  $('#formTitle').textContent=isNew?'New PDC entry':'Edit cheque '+c.chequeNo;
+  $('#editTag').style.display=isNew?'none':'inline-block'; $('#editTag').textContent='Editing';
+  $('#inDir').value=c.direction||'received'; $('#inParty').value=c.partyId||'';
+  $('#inDept').value=c.department||''; $('#inChqNo').value=c.chequeNo||'';
+  $('#inBank').value=c.bank||''; $('#inBranch').value=c.branch||'';
+  $('#inCur').value=c.currency||'QAR'; $('#inChqDate').value=c.chequeDate||'';
+  $('#inRecDate').value=c.receivedDate||todayISO(); $('#inAmount').value=c.amount||'';
+  $('#inLoc').value=c.location||'Safe — Head Office'; $('#inInv').value=c.invoiceRef||'';
+  $('#inLpo').value=c.lpoRef||''; $('#inTitan').checked=!!c.titan; $('#inRem').value=c.remarks||'';
+  $('#inCat').value=c.category||'Payment'; $('#inDeal').value=c.dealStatus||'';
+  if($('#inSalesman')) $('#inSalesman').value=c.salesmanId||'';
+  $('#seriesBox').style.display=isNew?'':'none';
+}
+$('#btnFormCancel').onclick=()=>{ resetForm(); go('register'); };
+$('#pdcForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  if(!can('edit')){toast('You have view-only access',true);return;}
+  const editId0=$('#pdcId').value;
+  if(editId0 && !isAdmin() && isEditor()){ /* editors may edit details but not via status actions; editing fields is allowed */ }
+  const partyId=$('#inParty').value; if(!partyId){toast('Select a party',true);return;}
+  const base={ direction:$('#inDir').value, partyId, department:$('#inDept').value,
+    chequeNo:$('#inChqNo').value.trim(), bank:$('#inBank').value, branch:$('#inBranch').value.trim(),
+    currency:$('#inCur').value, chequeDate:$('#inChqDate').value, receivedDate:$('#inRecDate').value,
+    amount:parseFloat($('#inAmount').value)||0, location:$('#inLoc').value,
+    invoiceRef:$('#inInv').value.trim(), lpoRef:$('#inLpo').value.trim(),
+    titan:$('#inTitan').checked, remarks:$('#inRem').value.trim(),
+    category:$('#inCat').value, dealStatus:$('#inDeal').value,
+    salesmanId:($('#inSalesman')?$('#inSalesman').value:'') };
+  if(!base.chequeNo||!base.chequeDate||!base.amount){toast('Cheque no, date and amount are required',true);return;}
+  const editId=$('#pdcId').value;
+  if(editId){
+    const c=db.cheques.find(x=>x.id===editId);
+    const dateChanged=c.chequeDate!==base.chequeDate, amtChanged=+c.amount!==base.amount;
+    Object.assign(c,base);
+    chqLog(c,'Edited',(dateChanged?'Date changed. ':'')+(amtChanged?'Amount changed.':''));
+    logAct(`Edited chq ${c.chequeNo} — ${partyName(partyId)}`);
+    saveDB(); refreshAll(); go('register'); toast('Cheque updated'); return;
+  }
+  /* build proposed rows (series-aware) */
+  const count=Math.max(1,Math.min(60,parseInt($('#serCount').value)||1));
+  const step=parseInt($('#serInt').value)||1, inc=$('#serInc').checked;
+  const proposal=[];
+  for(let i=0;i<count;i++){
+    let no=base.chequeNo, dt=base.chequeDate;
+    if(i>0){
+      dt=addMonthsKeepDay(base.chequeDate,step*i);
+      if(inc&&/^\d+$/.test(base.chequeNo)) no=String(BigInt(base.chequeNo)+BigInt(i));
+      else no=base.chequeNo+'/'+(i+1);
+    }
+    proposal.push({chequeNo:no,chequeDate:dt,amount:base.amount});
+  }
+  const doCreate=(rows)=>{
+    const created=[];
+    rows.forEach((r,i)=>{
+      const c={...base,...r,id:uid(),serial:db.settings.serial++,status:'IN_HAND',history:[],createdAt:nowStamp()};
+      if(i===0&&pendingReplaceOf){
+        c.replacesId=pendingReplaceOf;
+        const old=db.cheques.find(x=>x.id===pendingReplaceOf);
+        if(old){ old.status='REPLACED'; old.replacedById=c.id; chqLog(old,'Replaced','By chq '+c.chequeNo); }
+        chqLog(c,'Created','Replacement for chq '+(old?old.chequeNo:''));
+      } else chqLog(c,'Created',rows.length>1?`Series ${i+1}/${rows.length}`:'');
+      db.cheques.push(c); created.push(c);
+    });
+    pendingReplaceOf=null;
+    logAct(`Added ${created.length} PDC(s) — ${partyName(partyId)}, ${fmtMoney(created.reduce((s,c)=>s+(+c.amount||0),0))}`);
+    saveDB(); resetForm(); refreshAll(); go('register'); toast(created.length>1?created.length+' cheques created':'Cheque saved');
+  };
+  if(count===1){
+    const dup=db.cheques.find(x=>x.chequeNo===base.chequeNo&&x.partyId===partyId&&x.chequeDate===base.chequeDate);
+    if(dup){ openModal('Possible duplicate',`<p>A cheque with the same number, party and date already exists (<b>${esc(dup.chequeNo)}</b>, ${fmtD(dup.chequeDate)}, ${fmtMoney(dup.amount)}). Save anyway?</p>`,
+        [{label:'Cancel',onClick:closeModal},{label:'Save anyway',cls:'pri',onClick:()=>{closeModal();doCreate(proposal);}}]); }
+    else doCreate(proposal);
+  } else {
+    openSeriesPreview(proposal, doCreate);
+  }
+});
+
+/* Editable series preview — fix broken serials / holiday dates before saving */
+function openSeriesPreview(rows, onConfirm){
+  const paint=()=>{
+    const tot=rows.reduce((s,r)=>s+(+r.amount||0),0);
+    $('#serPrevBody').innerHTML=rows.map((r,i)=>`<tr>
+      <td class="mono" style="color:var(--faint)">${i+1}</td>
+      <td><input class="spN" data-i="${i}" value="${esc(r.chequeNo)}"></td>
+      <td><input class="spD" data-i="${i}" type="date" value="${r.chequeDate}"></td>
+      <td><input class="spA" data-i="${i}" type="number" step="0.01" value="${r.amount}"></td>
+      <td>${fmtD(r.chequeDate)}</td>
+      <td><button type="button" class="btn sm ghost spX" data-i="${i}" style="color:var(--red)">✕</button></td></tr>`).join('');
+    $('#serPrevTot').textContent=fmtMoney(tot)+' · '+rows.length+' cheques';
+    $('#serPrevBody').querySelectorAll('.spN').forEach(el=>el.oninput=()=>rows[+el.dataset.i].chequeNo=el.value.trim());
+    $('#serPrevBody').querySelectorAll('.spA').forEach(el=>el.oninput=()=>{rows[+el.dataset.i].amount=parseFloat(el.value)||0; $('#serPrevTot').textContent=fmtMoney(rows.reduce((s,r)=>s+(+r.amount||0),0))+' · '+rows.length+' cheques';});
+    $('#serPrevBody').querySelectorAll('.spD').forEach(el=>el.onchange=()=>{rows[+el.dataset.i].chequeDate=el.value; paint();});
+    $('#serPrevBody').querySelectorAll('.spX').forEach(el=>el.onclick=()=>{rows.splice(+el.dataset.i,1); paint();});
+  };
+  openModal('Review series before saving',`
+    <p class="hint" style="margin-bottom:10px">Adjust any cheque number (broken serial order), date or amount. Dates shown DD.MM.YYYY on the right.</p>
+    <div style="max-height:52vh;overflow:auto"><table class="serGrid"><thead><tr><th>#</th><th>Cheque No</th><th>Maturity date</th><th>Amount</th><th>=</th><th></th></tr></thead>
+    <tbody id="serPrevBody"></tbody></table></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px">
+      <button type="button" class="btn sm" id="serPrevAdd">＋ Add a row</button>
+      <b id="serPrevTot" class="mono"></b></div>`,
+    [{label:'Back',onClick:closeModal},{label:'Save all cheques',cls:'pri',onClick:()=>{
+      if(!rows.length){toast('Nothing to save',true);return false;}
+      if(rows.some(r=>!r.chequeNo||!r.chequeDate||!(+r.amount>0))){toast('Every row needs a cheque no, date and amount',true);return false;}
+      const nos=rows.map(r=>r.chequeNo); if(new Set(nos).size!==nos.length){toast('Duplicate cheque numbers inside the series',true);return false;}
+      closeModal(); onConfirm(rows); }}]);
+  $('#modal .mbox').classList.add('wide');
+  $('#serPrevAdd').onclick=()=>{ const last=rows[rows.length-1]||{chequeNo:'',chequeDate:todayISO(),amount:0};
+    rows.push({chequeNo:/^\d+$/.test(last.chequeNo)?String(BigInt(last.chequeNo)+1n):'',chequeDate:addMonthsKeepDay(last.chequeDate,1),amount:last.amount}); paint(); };
+  paint();
+}
+
+/* =========================================================
+   Masters
+========================================================= */
+let mTab='parties';
+$('#mTabs').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b)return;
+  if(b.dataset.t==='users'&&!isAdmin()){toast('Only the admin manages users',true);return;}
+  mTab=b.dataset.t; $$('#mTabs button').forEach(x=>x.classList.toggle('on',x===b)); renderMasters(); });
+$('#mSearch').addEventListener('input',renderMasters);
+const M_DEFS={
+  parties:{ cols:['Name','Type','CR No','Contact','Phone','Credit limit','Open PDC value',''],
+    fields:[['name','Name',1],['type','Type',0,'select',['Customer','Supplier','Both']],['crNo','CR number'],['contact','Contact person'],['phone','Phone'],['email','Email'],['creditLimit','Credit limit (QAR)','','number'],['notes','Notes']] },
+  banks:{ cols:['Bank name',''], fields:[['name','Bank name',1]] },
+  accounts:{ cols:['Account label','Bank','Account no',''], fields:[['name','Account label',1],['bank','Bank'],['accNo','Account number']] },
+  departments:{ cols:['Department',''], fields:[['name','Department name',1]] },
+  salesmen:{ cols:['Salesman','Phone',''], fields:[['name','Salesman name',1],['phone','Phone']] },
+  vehicles:{ cols:['Item description','Model#','New/Used','Selling','System','SM price','Cost','Warranty',''],
+    fields:[['name','Item description (exactly as on deal sheet)',1],['modelNo','Model #'],['newUsed','New / Used',0,'select',['NEW','USED']],
+      ['sellingPrice','Selling price (QAR)','','number'],['systemPrice','System price (QAR)','','number'],['smPrice','Sales manager price (QAR)','','number'],['costPrice','Cost price (QAR)','','number'],['warranty','Warranty text (shown in red on the sheet)']] },
+  users:{ cols:['Name','Username','Role',''], fields:[['name','Full name',1],['username','Username',1],['role','Role',0,'select',['admin','editor','viewer']],['pw','Password (blank = keep current)','','password']] }
+};
+function renderMasters(){
+  const def=M_DEFS[mTab]; const q=($('#mSearch').value||'').toLowerCase();
+  /* vehicle import controls only on vehicles tab, admin/editor only */
+  const showVeh=mTab==='vehicles'&&can('edit');
+  $('#mVehTemplate').style.display=showVeh?'':'none';
+  $('#mVehImport').style.display=showVeh?'':'none';
+  $('#mAdd').style.display=can('edit')?'':'none';
+  $('#mHead').innerHTML='<tr>'+def.cols.map(c=>`<th>${c}</th>`).join('')+'</tr>';
+  const rows=db[mTab].filter(x=>JSON.stringify(x).toLowerCase().includes(q));
+  $('#mBody').innerHTML=rows.length?rows.map(x=>{
+    let cells='';
+    if(mTab==='parties'){
+      const open=db.cheques.filter(c=>c.partyId===x.id&&OPEN_STATUSES.includes(c.status)).reduce((s,c)=>s+(+c.amount||0),0);
+      const over=x.creditLimit&&open>+x.creditLimit;
+      cells=`<td><b>${esc(x.name)}</b></td><td>${esc(x.type||'Customer')}</td><td class="mono">${esc(x.crNo||'—')}</td>
+        <td>${esc(x.contact||'—')}</td><td class="mono">${esc(x.phone||'—')}</td>
+        <td class="amt">${x.creditLimit?fmtMoney(x.creditLimit):'—'}</td>
+        <td class="amt" style="${over?'color:var(--red)':''}">${fmtMoney(open)}${over?' ⚠':''}</td>`;
+    } else if(mTab==='accounts'){ cells=`<td><b>${esc(x.name)}</b></td><td>${esc(x.bank||'—')}</td><td class="mono">${esc(x.accNo||'—')}</td>`; }
+    else if(mTab==='salesmen'){ cells=`<td><b>${esc(x.name)}</b></td><td class="mono">${esc(x.phone||'—')}</td>`; }
+    else if(mTab==='vehicles'){ cells=`<td><b>${esc(x.name)}</b></td><td class="mono">${esc(x.modelNo||'—')}</td><td>${esc(x.newUsed||'NEW')}</td>
+      <td class="amt">${x.sellingPrice?fmtN(x.sellingPrice):'—'}</td><td class="amt">${x.systemPrice?fmtN(x.systemPrice):'—'}</td><td class="amt">${x.smPrice?fmtN(x.smPrice):'—'}</td><td class="amt">${x.costPrice?fmtN(x.costPrice):'—'}</td>
+      <td style="max-width:230px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--red);font-size:12px">${esc(x.warranty||'—')}</td>`; }
+    else if(mTab==='users'){ cells=`<td><b>${esc(x.name)}</b></td><td class="mono">${esc(x.username)}</td><td><span class="role">${(x.role||'user').toUpperCase()}</span></td>`; }
+    else cells=`<td><b>${esc(x.name)}</b></td>`;
+    return `<tr>${cells}<td style="text-align:right;white-space:nowrap">
+      ${can('edit')?`<button class="btn sm ghost" data-e="${x.id}">✎</button>`:''}${can('delete')?`<button class="btn sm ghost" data-d="${x.id}" style="color:var(--red)">🗑</button>`:''}</td></tr>`;}).join('')
+    :`<tr><td colspan="9"><div class="empty">Nothing here yet${can('edit')?' — press <b>＋ Add</b>.':'.'}</div></td></tr>`;
+  $('#mBody').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>masterForm(db[mTab].find(x=>x.id===b.dataset.e)));
+  $('#mBody').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{
+    if(!can('delete')){toast('Only the admin can delete',true);return;}
+    const x=db[mTab].find(y=>y.id===b.dataset.d);
+    if(mTab==='parties'&&db.cheques.some(c=>c.partyId===x.id)){toast('Party has cheques — cannot delete',true);return;}
+    if(mTab==='users'){
+      if(curUser&&x.id===curUser.id){toast('You cannot delete your own account',true);return;}
+      if(x.role==='admin'&&db.users.filter(u=>u.role==='admin').length<=1){toast('Cannot delete the last admin',true);return;}
+    }
+    openModal('Delete',`<p>Delete <b>${esc(x.name)}</b>?</p>`,[{label:'Cancel',onClick:closeModal},
+      {label:'Delete',cls:'dng',onClick:()=>{ db[mTab]=db[mTab].filter(y=>y.id!==x.id); saveDB(); closeModal(); renderMasters(); toast('Deleted'); }}]); });
+}
+$('#mAdd').onclick=()=>{ if(!can('edit')){toast('You have view-only access',true);return;} masterForm(null); };
+
+/* ---- Vehicle master import ---- */
+$('#mVehTemplate').onclick=()=>{
+  const header=['ITEM DESCRIPTION','MODEL','NEW/USED','SELLING PRICE','SYSTEM PRICE','SALES MANAGER PRICE','COST PRICE','WARRANTY'];
+  const sample=['JAC HFC1037D3ESV (T8-Diesel) 4*4 WORK','2026','NEW',68000,72000,68000,64000,'JAC T8 warranted for (05) Years or 250,000 Kms'];
+  if(typeof XLSX!=='undefined'){
+    const aoa=[header,sample];
+    const ws=xlsSheet(aoa,[3,4,5,6],0); ws['!cols']=[{wch:44},{wch:10},{wch:10},{wch:14},{wch:14},{wch:18},{wch:12},{wch:50}];
+    const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Vehicles');
+    XLSX.writeFile(wb,'Vehicle_Import_Template.xlsx'); toast('Template downloaded');
+  } else {
+    /* CSV fallback works with no library */
+    const csv=[header,sample].map(r=>r.map(c=>/[",\n]/.test(String(c))?'"'+String(c).replace(/"/g,'""')+'"':c).join(',')).join('\n');
+    const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+    a.download='Vehicle_Import_Template.csv'; a.click(); toast('CSV template downloaded');
+  }
+};
+$('#mVehImport').onclick=()=>{ if(!can('edit')){toast('You have view-only access',true);return;} $('#mVehFile').click(); };
+$('#mVehFile').onchange=e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const isCSV=/\.csv$/i.test(f.name);
+  if(!isCSV && typeof XLSX==='undefined'){
+    toast('Excel support is offline — please use the CSV template instead',true);
+    e.target.value=''; return;
+  }
+  const rd=new FileReader();
+  rd.onload=ev=>{
+    try{
+      let rows;
+      if(isCSV){
+        rows=parseCSV(String(ev.target.result)).filter(r=>r.some(c=>String(c).trim()));
+      } else {
+        const wb=XLSX.read(ev.target.result,{type:'binary'});
+        const ws=wb.Sheets[wb.SheetNames[0]];
+        rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:''}).filter(r=>r.some(c=>String(c).trim()));
+      }
+      if(rows.length<2){toast('No data rows found in the file',true);return;}
+      const hdr=rows[0].map(h=>String(h).toLowerCase().trim());
+      const col=(...names)=>{ for(const n of names){ const i=hdr.findIndex(h=>h.includes(n)); if(i>=0) return i; } return -1; };
+      const ci={name:col('item','description','vehicle','model desc'),model:col('model'),nu:col('new','used'),
+        sell:col('selling'),sys:col('system'),sm:col('manager','sm '),cost:col('cost'),war:col('warranty')};
+      if(ci.name<0){toast('Could not find an "Item description" column',true);return;}
+      const num=v=>{ const n=parseFloat(String(v).replace(/[^0-9.\-]/g,'')); return isNaN(n)?0:n; };
+      let added=0,updated=0; const preview=[];
+      for(let i=1;i<rows.length;i++){
+        const r=rows[i]; const name=String(r[ci.name]||'').trim(); if(!name) continue;
+        const rec={ name, modelNo:ci.model>=0?String(r[ci.model]||'').trim():'',
+          newUsed:(ci.nu>=0&&/used/i.test(String(r[ci.nu])))?'USED':'NEW',
+          sellingPrice:ci.sell>=0?num(r[ci.sell]):0, systemPrice:ci.sys>=0?num(r[ci.sys]):0,
+          smPrice:ci.sm>=0?num(r[ci.sm]):0, costPrice:ci.cost>=0?num(r[ci.cost]):0,
+          warranty:ci.war>=0?String(r[ci.war]||'').trim():'' };
+        const exist=db.vehicles.find(v=>v.name.toLowerCase()===name.toLowerCase());
+        if(exist){ Object.assign(exist,rec); updated++; } else { db.vehicles.push({id:uid(),...rec}); added++; }
+        if(preview.length<8) preview.push(rec);
+      }
+      if(added+updated===0){toast('No vehicles found to import',true);return;}
+      saveDB(); renderMasters();
+      openModal('Vehicles imported',`<p><b>${added}</b> added, <b>${updated}</b> updated.</p>
+        <div class="tblwrap" style="max-height:40vh"><table class="tbl"><thead><tr><th>Item</th><th>Model</th><th>Selling</th><th>System</th><th>SM</th><th>Cost</th></tr></thead>
+        <tbody>${preview.map(v=>`<tr><td>${esc(v.name)}</td><td class="mono">${esc(v.modelNo)}</td><td class="amt">${fmtN(v.sellingPrice)}</td><td class="amt">${fmtN(v.systemPrice)}</td><td class="amt">${fmtN(v.smPrice)}</td><td class="amt">${fmtN(v.costPrice)}</td></tr>`).join('')}</tbody></table></div>
+        <p class="hint" style="margin-top:8px">Showing first ${preview.length}. Existing vehicles matched by name were updated.</p>`,
+        [{label:'Done',cls:'pri',onClick:closeModal}]);
+      logAct(`Imported vehicles — ${added} added, ${updated} updated`);
+      toast(`${added} added, ${updated} updated`);
+    }catch(err){ toast('Could not read that file — check the format',true); }
+  };
+  if(isCSV) rd.readAsText(f); else rd.readAsBinaryString(f);
+  e.target.value='';
+};
+/* tiny CSV parser (quoted fields, commas, newlines) */
+function parseCSV(text){
+  const rows=[]; let row=[], field='', q=false;
+  text=text.replace(/\r\n/g,'\n').replace(/\r/g,'\n');
+  for(let i=0;i<text.length;i++){
+    const ch=text[i];
+    if(q){
+      if(ch==='"'){ if(text[i+1]==='"'){field+='"';i++;} else q=false; }
+      else field+=ch;
+    } else {
+      if(ch==='"') q=true;
+      else if(ch===',') { row.push(field); field=''; }
+      else if(ch==='\n'){ row.push(field); rows.push(row); row=[]; field=''; }
+      else field+=ch;
+    }
+  }
+  if(field.length||row.length){ row.push(field); rows.push(row); }
+  return rows;
+}
+function masterForm(item){
+  if(!can('edit')){toast('You have view-only access',true);return;}
+  if(mTab==='users'&&!isAdmin()){toast('Only the admin manages users',true);return;}
+  const def=M_DEFS[mTab];
+  openModal((item?'Edit ':'Add ')+mTab.replace(/s$/,''),
+    `<div class="frm">${def.fields.map(f=>{
+      const [k,l,req,type,opts]=f; let v=item?item[k]??'':''; if(type==='password') v='';
+      if(type==='select') return `<div class="fg c6"><label>${l}${req?' <span class="req">*</span>':''}</label><select id="mf_${k}">${opts.map(o=>`<option ${o===v?'selected':''}>${o}</option>`).join('')}</select></div>`;
+      return `<div class="fg c6"><label>${l}${req?' <span class="req">*</span>':''}</label><input id="mf_${k}" type="${type||'text'}" value="${esc(v)}"></div>`;}).join('')}</div>`,
+    [{label:'Cancel',onClick:closeModal},{label:item?'Save changes':'Add',cls:'pri',onClick:()=>{
+      const obj=item||{id:uid()};
+      for(const f of def.fields){ obj[f[0]]=$('#mf_'+f[0]).value.trim(); }
+      if(!obj.name){toast('Name required',true);return false;}
+      if(mTab==='users'){
+        if(!obj.username){toast('Username required',true);return false;}
+        if(db.users.some(u=>u.username.toLowerCase()===obj.username.toLowerCase()&&u.id!==obj.id)){toast('Username already taken',true);return false;}
+        const raw=$('#mf_pw').value;
+        if(!item&&!raw){toast('Set a password for the new user',true);return false;}
+        obj.pw=raw?btoa(raw):item.pw;
+        if(item&&item.role==='admin'&&obj.role!=='admin'&&db.users.filter(u=>u.role==='admin').length<=1){toast('Keep at least one admin',true);return false;}
+      }
+      if(mTab==='vehicles'){ ['sellingPrice','systemPrice','smPrice','costPrice'].forEach(k=>obj[k]=parseFloat(obj[k])||0); }
+      if(!item) db[mTab].push(obj);
+      if(mTab==='users') logAct(`${item?'Updated':'Created'} user ${obj.username} (${obj.role})`);
+      saveDB(); closeModal(); renderMasters(); fillFormSelects(); toast('Saved'); }}]);
+}
+
+/* =========================================================
+   Reports
+========================================================= */
+let rTab='aging', rExportData=null, rPrintHTML='';
+$('#rTabs').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b)return;
+  rTab=b.dataset.r; $$('#rTabs button').forEach(x=>x.classList.toggle('on',x===b)); renderReport(); });
+function renderReport(){
+  const rec=db.cheques.filter(c=>c.direction!=='issued');
+  const open=rec.filter(c=>OPEN_STATUSES.includes(c.status));
+  let html='', hint='', rows=[];
+  const th=(cols)=>'<thead><tr>'+cols.map(c=>`<th class="${/Amount|Count|Total|%|Q\d|20\d\d/.test(c)?'num':''}">${c}</th>`).join('')+'</tr></thead>';
+
+  if(rTab==='aging'){
+    hint='Open (in-hand + postponed) received cheques, bucketed by days to maturity.';
+    const buckets=['Matured','1–7 days','8–30 days','31–90 days','91–180 days','181–365 days','Over 1 year'];
+    const agg={}; buckets.forEach(b=>agg[b]={n:0,v:0});
+    open.forEach(c=>{const b=chequeAgeBucket(c); if(agg[b]){agg[b].n++;agg[b].v+=+c.amount||0;}});
+    const tot=open.reduce((s,c)=>s+(+c.amount||0),0);
+    rows=buckets.map(b=>[b,agg[b].n,agg[b].v,tot?(agg[b].v/tot*100):0]);
+    html=`<table class="tbl">${th(['Bucket','Count','Amount','% of open'])}<tbody>${rows.map(r=>`
+      <tr><td>${r[0]}</td><td class="num mono">${r[1]}</td><td class="amt">${fmtMoney(r[2])}</td><td class="num mono">${r[3].toFixed(1)}%</td></tr>`).join('')}
+      </tbody><tfoot><tr><td>Total open</td><td class="num mono">${open.length}</td><td class="amt">${fmtMoney(tot)}</td><td class="num">100%</td></tr></tfoot></table>`;
+    rExportData={name:'Ageing',header:['Bucket','Count','Amount','Pct'],rows,money:[2]};
+  }
+  if(rTab==='pivot'){
+    hint='Every party × quarter, like your SUMMERY sheet — all statuses except cancelled.';
+    const use=rec.filter(c=>c.status!=='CANCELLED'&&c.chequeDate);
+    const qtrs=[...new Set(use.map(c=>{const [y,m]=c.chequeDate.split('-');return y+'-Q'+Math.ceil(+m/3);}))].sort();
+    const byP={};
+    use.forEach(c=>{const p=partyName(c.partyId);const q=(()=>{const[y,m]=c.chequeDate.split('-');return y+'-Q'+Math.ceil(+m/3);})();
+      byP[p]=byP[p]||{}; byP[p][q]=(byP[p][q]||0)+(+c.amount||0);});
+    const names=Object.keys(byP).sort();
+    rows=names.map(n=>{const r=[n]; let t=0; qtrs.forEach(q=>{const v=byP[n][q]||0;t+=v;r.push(v);}); r.push(t); return r;});
+    const totals=['Grand total']; let gt=0;
+    qtrs.forEach((q,i)=>{const s=rows.reduce((a,r)=>a+r[i+1],0);gt+=s;totals.push(s);}); totals.push(gt);
+    html=`<div class="tblwrap" style="max-height:56vh"><table class="tbl">${th(['Party',...qtrs,'Grand Total'])}<tbody>${rows.map(r=>`
+      <tr><td>${esc(r[0])}</td>${r.slice(1).map((v,i)=>`<td class="amt">${v?fmtN(v):'·'}</td>`).join('')}</tr>`).join('')}
+      </tbody><tfoot><tr>${totals.map((v,i)=>`<td class="${i?'amt':''}">${i?fmtN(v):v}</td>`).join('')}</tr></tfoot></table></div>`;
+    rExportData={name:'Party Summary',header:['Party',...qtrs,'Grand Total'],rows:[...rows,totals],money:qtrs.map((q,i)=>i+1).concat([qtrs.length+1])};
+  }
+  if(rTab==='bounced'){
+    hint='All bounced cheques with reasons and replacement links.';
+    const b=rec.filter(c=>c.status==='BOUNCED'||c.bouncedOn);
+    rows=b.map(c=>[partyName(c.partyId),c.chequeNo,fmtD(c.chequeDate),+c.amount||0,c.bounceReason||'',c.status==='BOUNCED'?'Outstanding':STATUSES[c.status].l]);
+    html=b.length?`<table class="tbl">${th(['Party','Chq No','Chq date','Amount','Reason','Now'])}<tbody>${b.map(c=>`
+      <tr data-id="${c.id}"><td>${esc(partyName(c.partyId))}</td><td class="mono">${esc(c.chequeNo)}</td><td class="mono">${fmtD(c.chequeDate)}</td>
+      <td class="amt">${fmtMoney(c.amount)}</td><td>${esc(c.bounceReason||'—')}</td><td><span class="pill ${c.status}">${STATUSES[c.status].l}</span></td></tr>`).join('')}</tbody>
+      <tfoot><tr><td colspan="3">Total</td><td class="amt">${fmtMoney(b.reduce((s,c)=>s+(+c.amount||0),0))}</td><td colspan="2"></td></tr></tfoot></table>`
+      :'<div class="empty"><div class="big">✓</div>No bounced cheques on record.</div>';
+    rExportData={name:'Bounced',header:['Party','Chq No','Chq Date','Amount','Reason','Status'],rows,money:[3]};
+  }
+  if(rTab==='titan'){
+    hint='Open cheques not yet recorded in Titan DMS — post these to keep the GL in step.';
+    const t=open.filter(c=>!c.titan);
+    rows=t.map(c=>[partyName(c.partyId),c.chequeNo,fmtD(c.chequeDate),+c.amount||0,c.remarks||'']);
+    html=t.length?`<table class="tbl">${th(['Party','Chq No','Chq date','Amount','Remarks',''])}<tbody>${t.map(c=>`
+      <tr><td>${esc(partyName(c.partyId))}</td><td class="mono">${esc(c.chequeNo)}</td><td class="mono">${fmtD(c.chequeDate)}</td>
+      <td class="amt">${fmtMoney(c.amount)}</td><td>${esc(c.remarks||'')}</td>
+      <td><button class="btn sm grn" data-tt="${c.id}">✓ Recorded</button></td></tr>`).join('')}</tbody>
+      <tfoot><tr><td colspan="3">Total unrecorded</td><td class="amt">${fmtMoney(t.reduce((s,c)=>s+(+c.amount||0),0))}</td><td></td></tr></tfoot></table>`
+      :'<div class="empty"><div class="big">✓</div>Everything open is recorded in Titan.</div>';
+    rExportData={name:'Titan Recon',header:['Party','Chq No','Chq Date','Amount','Remarks'],rows,money:[3]};
+  }
+  if(rTab==='monthly'){
+    hint='Open cheques by maturity month with running cumulative — your expected collection curve.';
+    const byM={};
+    open.forEach(c=>{const k=(c.chequeDate||'').slice(0,7); if(k) {byM[k]=byM[k]||{n:0,v:0};byM[k].n++;byM[k].v+=+c.amount||0;}});
+    const keys=Object.keys(byM).sort(); let cum=0;
+    rows=keys.map(k=>{cum+=byM[k].v; return [k,byM[k].n,byM[k].v,cum];});
+    html=`<table class="tbl">${th(['Month','Count','Amount','Cumulative'])}<tbody>${rows.map(r=>`
+      <tr><td class="mono">${r[0]}</td><td class="num mono">${r[1]}</td><td class="amt">${fmtMoney(r[2])}</td><td class="amt">${fmtMoney(r[3])}</td></tr>`).join('')}</tbody></table>`;
+    rExportData={name:'Monthly',header:['Month','Count','Amount','Cumulative'],rows,money:[2,3]};
+  }
+  if(rTab==='stale'){
+    hint='Matured cheques still on hand as of today. Qatari cheques go stale 180 days after the cheque date — deposit, reschedule or replace before expiry. Categorised by deal status.';
+    const held=open.filter(c=>{const d=daysTo(c.chequeDate);return d!==null&&d<=0;})
+      .map(c=>{const over=Math.abs(daysTo(c.chequeDate)); const exp=plusDays(c.chequeDate,180); const left=daysTo(exp);
+        return {c,over,exp,left,state:left<=0?'EXPIRED':left<=30?'EXPIRING ≤30d':'VALID'};})
+      .sort((a,b)=>a.left-b.left);
+    const cat=k=>held.filter(h=>(h.c.dealStatus||'—')===k);
+    const cats=['Open deal','Closed deal','—'];
+    const sumC=a=>a.reduce((s,h)=>s+(+h.c.amount||0),0);
+    const badge={'EXPIRED':'BOUNCED','EXPIRING ≤30d':'POSTPONED','VALID':'IN_HAND'};
+    rows=held.map(h=>[partyName(h.c.partyId),h.c.chequeNo,fmtD(h.c.chequeDate),h.over,fmtD(h.exp),h.left,+h.c.amount||0,h.c.dealStatus||'—',h.state,h.c.category||'Payment']);
+    html=held.length?`
+      <div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">${cats.map(k=>{const g=cat(k);return `
+        <div class="kpi" style="--kc:${k==='Open deal'?'var(--blue)':k==='Closed deal'?'var(--green)':'var(--faint)'};cursor:default">
+          <div class="lb">${k==='—'?'No deal status':k}</div><div class="v" style="font-size:17px">${fmtMoney(sumC(g))}</div><div class="s">${g.length} cheque(s) held</div></div>`;}).join('')}
+        <div class="kpi" style="--kc:var(--red);cursor:default"><div class="lb">Expired / stale</div><div class="v" style="font-size:17px">${fmtMoney(sumC(held.filter(h=>h.left<=0)))}</div><div class="s">${held.filter(h=>h.left<=0).length} cheque(s) — replace now</div></div>
+      </div>
+      <div class="tblwrap" style="max-height:48vh"><table class="tbl">${th(['Party','Chq No','Chq date','Held (days)','Expires on','Days left','Amount','Deal status','Validity'])}<tbody>${held.map(h=>`
+        <tr data-id="${h.c.id}"><td>${esc(partyName(h.c.partyId))}</td><td class="mono">${esc(h.c.chequeNo)}</td><td class="mono">${fmtD(h.c.chequeDate)}</td>
+        <td class="num mono">${h.over}</td><td class="mono">${fmtD(h.exp)}</td><td class="num mono ${h.left<=0?'due-neg':h.left<=30?'due-soon':''}">${h.left}</td>
+        <td class="amt">${fmtMoney(h.c.amount)}</td><td>${esc(h.c.dealStatus||'—')}</td>
+        <td><span class="pill ${badge[h.state]}">${h.state}</span></td></tr>`).join('')}</tbody>
+        <tfoot><tr><td colspan="6">Total held past maturity</td><td class="amt">${fmtMoney(sumC(held))}</td><td colspan="2"></td></tr></tfoot></table></div>`
+      :'<div class="empty"><div class="big">✓</div>No matured cheques are sitting in hand today.</div>';
+    rExportData={name:'Old & Expiring',header:['Party','Chq No','Chq Date','Held Days','Expires On','Days Left','Amount','Deal Status','Validity','Category'],rows,money:[6]};
+  }
+  $('#rHint').textContent=hint; $('#rBody').innerHTML=html;
+  $('#rBody').querySelectorAll('[data-tt]').forEach(b=>b.onclick=()=>{ toggleTitan(b.dataset.tt); renderReport(); });
+  $('#rBody').querySelectorAll('tr[data-id]').forEach(tr=>tr.onclick=e=>{ if(e.target.closest('button'))return; openDrawer(tr.dataset.id); });
+  rPrintHTML=phead('PDC Report — '+$('#rTabs button.on').textContent.trim(),'As of '+fmtD(todayISO()))
+    +html.replace(/class="pill[^"]*"/g,'').replace(/<div class="kpis"[\s\S]*?<\/div>\s*<\/div>/,'')
+    +psign(['Prepared by — Accounts','Checked by','Head of Finance']);
+}
+$('#rPrint').onclick=()=>printHTML(rPrintHTML);
+/* Build a formatted sheet: auto column widths + comma number format on money columns */
+function xlsSheet(aoa, moneyCols, headerRow){
+  const ws=XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols']=aoa[0].map((_,ci)=>({wch:Math.min(42,Math.max(9,...aoa.map(r=>String(r[ci]??'').length+2)))}));
+  (moneyCols||[]).forEach(ci=>{
+    for(let ri=(headerRow??0)+1;ri<aoa.length;ri++){
+      const ref=XLSX.utils.encode_cell({r:ri,c:ci}); const cell=ws[ref];
+      if(cell&&typeof cell.v==='number'){ cell.t='n'; cell.z='#,##0.00'; }
+    }});
+  return ws;
+}
+$('#rExport').onclick=()=>{
+  if(!rExportData||typeof XLSX==='undefined'){toast('Nothing to export',true);return;}
+  const title=[db.settings.company],sub=['PDC Report — '+rExportData.name+' · as of '+fmtD(todayISO())];
+  const aoa=[title,sub,[],rExportData.header,...rExportData.rows];
+  const ws=xlsSheet(aoa,rExportData.money||[],3);
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,rExportData.name.slice(0,28));
+  XLSX.writeFile(wb,`PDC_${rExportData.name.replace(/[^A-Za-z0-9]+/g,'_')}_${todayISO()}.xlsx`); toast('Report exported'); };
+
+/* =========================================================
+   Import / export / backup / settings / init
+========================================================= */
+const dz=$('#dz'), fileIn=$('#fileIn');
+dz.onclick=()=>fileIn.click();
+dz.ondragover=e=>{e.preventDefault();dz.classList.add('hover');};
+dz.ondragleave=()=>dz.classList.remove('hover');
+dz.ondrop=e=>{e.preventDefault();dz.classList.remove('hover'); if(e.dataTransfer.files[0]) readImport(e.dataTransfer.files[0]);};
+fileIn.onchange=()=>{ if(fileIn.files[0]) readImport(fileIn.files[0]); fileIn.value=''; };
+
+function excelDate(v){
+  if(v==null||v==='') return '';
+  if(v instanceof Date) return v.toISOString().slice(0,10);
+  if(typeof v==='number') return new Date(Math.round((v-25569)*86400000)).toISOString().slice(0,10);
+  const s=String(v).trim();
+  let m=s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})$/); // DD.MM.YYYY
+  if(m){const y=m[3].length===2?'20'+m[3]:m[3]; return `${y}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;}
+  m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if(m) return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+  const d=new Date(s); return isNaN(d)?'':d.toISOString().slice(0,10);
+}
+function readImport(file){
+  const rd=new FileReader();
+  rd.onload=e=>{
+    try{
+      const wb=XLSX.read(e.target.result,{type:'array',cellDates:true});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      const raw=XLSX.utils.sheet_to_json(ws,{defval:''});
+      if(!raw.length){toast('No rows found on first sheet',true);return;}
+      const cols=Object.keys(raw[0]);
+      const find=(...alts)=>cols.find(c=>alts.some(a=>c.toUpperCase().replace(/[^A-Z]/g,'').includes(a)));
+      const cParty=find('PARTYNAME','PARTY','CUSTOMER','DRAWER');
+      const cNo=find('CHQNO','CHEQUENO','CHEQUENUMBER','CHQNUMBER');
+      const cDate=find('CHQDATE','CHEQUEDATE','MATURITY','DUEDATE','DATE');
+      const cAmt=find('AMOUNT','VALUE');
+      const cStat=find('STATUS');
+      const cRem=find('REMARK','NOTE');
+      const cBank=find('BANK');
+      const cDept=find('DEPT','DEPARTMENT');
+      if(!cParty||!cNo||!cAmt){toast('Could not find Party / Cheque No / Amount columns',true);return;}
+      const items=raw.map(r=>({
+        party:String(r[cParty]||'').trim(), chequeNo:String(r[cNo]||'').trim(),
+        chequeDate:excelDate(r[cDate]), amount:parseFloat(String(r[cAmt]).replace(/[, ]/g,''))||0,
+        statusRaw:String(cStat?r[cStat]:'').trim().toUpperCase(),
+        remarks:String(cRem?r[cRem]:'').trim(), bank:String(cBank?r[cBank]:'').trim(),
+        dept:String(cDept?r[cDept]:'').trim()
+      })).filter(x=>x.party&&x.chequeNo&&x.amount>0);
+      if(!items.length){toast('No valid cheque rows detected',true);return;}
+      const newParties=[...new Set(items.map(i=>i.party.toUpperCase()))].filter(n=>!db.parties.some(p=>p.name.toUpperCase()===n)).length;
+      const total=items.reduce((s,i)=>s+i.amount,0);
+      $('#impPreview').innerHTML=`<div class="card"><div class="bd">
+        Ready to import <b>${items.length}</b> cheques totalling <b>${fmtMoney(total)}</b>.
+        ${newParties?`<br>${newParties} new part${newParties>1?'ies':'y'} will be created.`:''}
+        <br><span class="hint">Status mapping: "RECORDED IN TITAN" → In Hand + Titan ✓ · "RENTAL" → In Hand, Rental dept · "NOT RECORDED…" → In Hand, Titan pending.</span>
+        <div class="dacts"><button class="btn pri" id="impGo">Import now</button><button class="btn" id="impNo">Discard</button></div></div></div>`;
+      $('#impNo').onclick=()=>$('#impPreview').innerHTML='';
+      $('#impGo').onclick=()=>{
+        let added=0;
+        items.forEach(it=>{
+          let p=db.parties.find(x=>x.name.toUpperCase()===it.party.toUpperCase());
+          if(!p){p={id:uid(),name:it.party,type:'Customer',active:true};db.parties.push(p);}
+          const titan=it.statusRaw.includes('TITAN');
+          const dept=it.dept||(it.statusRaw.includes('RENTAL')?'Rental':'');
+          const rem=(it.remarks||'').toUpperCase();
+          let status='IN_HAND';
+          if(it.statusRaw.includes('DEPOSIT')) status='DEPOSITED';
+          else if(it.statusRaw.includes('CLEAR')||it.statusRaw.includes('REALI')) status='CLEARED';
+          else if(it.statusRaw.includes('BOUNC')||it.statusRaw.includes('RETURN')&&it.statusRaw.includes('BANK')) status='BOUNCED';
+          else if(rem.includes('RESHEDULE')||rem.includes('RESCHEDULE')||rem.includes('POSTPON')) status='POSTPONED';
+          let category='Payment', dealStatus='';
+          if(it.statusRaw.includes('RENTAL')||dept==='Rental') category='Rental instalment';
+          if(it.statusRaw.includes('DEAL')||rem.includes('ADVANCE')||rem.includes('DEAL NOT')){ category='Advance payment'; dealStatus='Open deal'; }
+          const c={id:uid(),serial:db.settings.serial++,direction:'received',partyId:p.id,
+            chequeNo:it.chequeNo,bank:it.bank,branch:'',currency:db.settings.currency,
+            chequeDate:it.chequeDate,receivedDate:'',amount:it.amount,department:dept,
+            titan, category, dealStatus, location:'Safe — Head Office',invoiceRef:'',lpoRef:'',remarks:it.remarks,
+            status,history:[{t:nowStamp(),u:db.settings.user,action:'Imported',note:file.name}]};
+          db.cheques.push(c); added++;
+        });
+        logAct(`Imported ${added} cheques from ${file.name}`);
+        saveDB(); $('#impPreview').innerHTML=''; refreshAll(); toast(added+' cheques imported'); go('register');
+      };
+    }catch(err){ console.error(err); toast('Could not read that file',true); }
+  };
+  rd.readAsArrayBuffer(file);
+}
+
+/* full export */
+$('#btnExportAll').onclick=()=>{
+  if(typeof XLSX==='undefined'){toast('Excel library not loaded',true);return;}
+  const hdr=['#','PARTY NAME','CHQ. NO','BANK','CHQ. DATE','AMOUNT','CURRENCY','DEPARTMENT','CATEGORY','DEAL STATUS','TITAN','STATUS','LOCATION','INVOICE','LPO','REMARKS','DIRECTION'];
+  const rows=db.cheques.map(c=>[c.serial,partyName(c.partyId),c.chequeNo,c.bank||'',fmtD(c.chequeDate),+c.amount||0,c.currency||'QAR',
+    c.department||'',c.category||'Payment',c.dealStatus||'',c.titan?'YES':'NO',STATUSES[c.status].l,c.location||'',c.invoiceRef||'',c.lpoRef||'',c.remarks||'',c.direction==='issued'?'ISSUED':'RECEIVED']);
+  const ws=xlsSheet([hdr,...rows],[5],0);
+  /* summary sheet */
+  const open=openCheques(); const byP={};
+  open.forEach(c=>{const n=partyName(c.partyId);byP[n]=(byP[n]||0)+(+c.amount||0);});
+  const sRows=Object.entries(byP).sort((a,b)=>b[1]-a[1]);
+  const ws2=xlsSheet([['PARTY','OPEN PDC VALUE'],...sRows,['GRAND TOTAL',sRows.reduce((s,r)=>s+r[1],0)]],[1],0);
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'PDC DETAILS');
+  XLSX.utils.book_append_sheet(wb,ws2,'SUMMARY');
+  XLSX.writeFile(wb,`PDC_Register_${todayISO()}.xlsx`); toast('Register exported');
+};
+$('#btnExportView').onclick=()=>{
+  if(typeof XLSX==='undefined'){toast('Excel library not loaded',true);return;}
+  const rows=filteredCheques().map(c=>[c.serial,partyName(c.partyId),c.chequeNo,c.bank||'',fmtD(c.chequeDate),+c.amount||0,c.department||'',c.category||'Payment',c.dealStatus||'',c.titan?'YES':'NO',STATUSES[c.status].l,c.remarks||'']);
+  const ws=xlsSheet([['#','PARTY','CHQ NO','BANK','CHQ DATE','AMOUNT','DEPT','CATEGORY','DEAL STATUS','TITAN','STATUS','REMARKS'],...rows],[5],0);
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'View');
+  XLSX.writeFile(wb,`PDC_View_${todayISO()}.xlsx`); toast('Current view exported');
+};
+
+/* backup / restore */
+$('#btnBackup').onclick=()=>{
+  const safe={...db, settings:{...db.settings}}; delete safe.settings.aiKey; /* never export the API key */
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(safe,null,1)],{type:'application/json'}));
+  a.download=`PDC_Backup_${todayISO()}.json`; a.click(); toast('Backup downloaded');
+};
+$('#btnRestore').onclick=()=>{ if(!isAdmin()){toast('Only the admin can restore backups',true);return;} $('#fileRestore').click(); };
+$('#fileRestore').onchange=e=>{
+  const f=e.target.files[0]; if(!f)return;
+  const rd=new FileReader();
+  rd.onload=ev=>{ try{ const d=JSON.parse(ev.target.result);
+      if(!d.cheques||!d.parties) throw 0;
+      openModal('Restore backup',`<p>Replace everything with backup containing <b>${d.cheques.length}</b> cheques and <b>${d.parties.length}</b> parties?</p>`,
+        [{label:'Cancel',onClick:closeModal},{label:'Restore',cls:'dng',onClick:()=>{ const keepKey=db.settings.aiKey; db=Object.assign(blankDB(),d);
+          if(keepKey) db.settings.aiKey=keepKey; /* backups never carry the key; keep the one on this device */
+          saveDB(); closeModal(); refreshAll(); go('dashboard'); toast('Backup restored'); }}]);
+    }catch{ toast('Not a valid backup file',true);} };
+  rd.readAsText(f); e.target.value='';
+};
+$('#btnWipe').onclick=()=>{ if(!isAdmin()){toast('Only the admin can erase data',true);return;} openModal('Erase all data',`<p>This deletes <b>every cheque, party and deposit</b>. Download a backup first. Continue?</p>`,
+  [{label:'Cancel',onClick:closeModal},{label:'Erase everything',cls:'dng',onClick:()=>{
+    const keepUsers=db.users; db=blankDB(); db.users=keepUsers; seedMasters(db); saveDB(); closeModal(); refreshAll(); go('dashboard'); toast('All data erased'); }}]); };
+
+/* sample data */
+$('#btnSample').onclick=()=>{
+  const names=['The Arabian Foundations','M K Transport And Construction Co','Gulf Asia Contracting','Khalifa Steel Industries - Rental','Al Mohannadi Road And Contracting','Egis Operation','Excel Metal Industries','Global Source Middle East'];
+  names.forEach(n=>{ if(!db.parties.some(p=>p.name===n)) db.parties.push({id:uid(),name:n,type:'Customer',active:true}); });
+  const banks=db.banks.map(b=>b.name);
+  let d=new Date(); d.setDate(d.getDate()-20);
+  for(let i=0;i<36;i++){
+    const p=db.parties[Math.floor(Math.random()*db.parties.length)];
+    const dd=new Date(d); dd.setDate(dd.getDate()+Math.floor(Math.random()*220));
+    db.cheques.push({id:uid(),serial:db.settings.serial++,direction:'received',partyId:p.id,
+      chequeNo:String(100000+Math.floor(Math.random()*900000)),bank:banks[Math.floor(Math.random()*banks.length)],
+      currency:'QAR',chequeDate:dd.toISOString().slice(0,10),receivedDate:todayISO(),
+      amount:Math.round((2000+Math.random()*250000)/50)*50,department:['Vehicles','Rental','Heavy Equipment','Spare Parts'][Math.floor(Math.random()*4)],
+      titan:Math.random()>0.15,location:'Safe — Head Office',remarks:'',status:'IN_HAND',
+      category:Math.random()<0.12?'Advance payment':'Payment',
+      dealStatus:Math.random()<0.12?'Open deal':'',
+      history:[{t:nowStamp(),u:'Demo',action:'Created',note:'Sample'}]});
+  }
+  logAct('Loaded sample data'); saveDB(); refreshAll(); go('dashboard'); toast('Sample data loaded');
+};
+
+/* settings */
+$('#btnSetSave').onclick=()=>{
+  db.settings.company=$('#setCo').value.trim()||db.settings.company;
+  db.settings.currency=$('#setCur').value.trim().toUpperCase()||'QAR';
+  db.settings.user=$('#setUser').value.trim()||'Accounts';
+  db.settings.horizon=Math.max(1,parseInt($('#setHorizon').value)||7);
+  db.settings.aiKey=$('#setAiKey').value.trim();
+  db.settings.aiModel=$('#setAiModel').value.trim()||'claude-sonnet-4-6';
+  saveDB(); refreshAll(); toast('Settings saved');
+};
+function loadSettingsForm(){
+  $('#setCo').value=db.settings.company; $('#setCur').value=db.settings.currency;
+  $('#setUser').value=db.settings.user; $('#setHorizon').value=db.settings.horizon;
+  $('#setAiKey').value=db.settings.aiKey||''; $('#setAiModel').value=db.settings.aiModel||'claude-sonnet-4-6';
+}
+
+function refreshAll(){
+  updateNavCounts();
+  if(currentPage==='dashboard') renderDashboard();
+  if(currentPage==='register') renderRegister();
+  if(currentPage==='deposits') renderDeposits();
+  if(currentPage==='deals') renderDeals();
+  if(currentPage==='masters') renderMasters();
+  if(currentPage==='reports') renderReport();
+}
+
+/* keyboard */
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){ closeModal(); closeDrawer(); }
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){ e.preventDefault(); go('register'); $('#fSearch').focus(); }
+});
+
+
+/* =========================================================
+   AUTH — admin-controlled users (app-level access control)
+========================================================= */
+let curUser=null;
+const isAdmin=()=>!!curUser&&curUser.role==='admin';
+const isViewer=()=>!!curUser&&curUser.role==='viewer';
+const isEditor=()=>!!curUser&&curUser.role==='editor';
+/* can('edit') → admin+editor; can('delete'/'status'/'admin') → admin only */
+function can(action){
+  if(!curUser) return false;
+  if(curUser.role==='admin') return true;
+  if(curUser.role==='editor') return action==='edit'||action==='create';
+  return false; /* viewer: read-only */
+}
+function renderLogin(){
+  const box=$('#login .lbox');
+  if(!db.users.length){
+    box.innerHTML=`<h2>AHA <span style="color:var(--maroon)">PDC</span> Register</h2>
+      <div class="sub2">First-time setup — create the administrator account. This account manages all other users.</div>
+      <div class="fg"><label>Your full name</label><input id="suName" placeholder="e.g. AHA Accounts"></div>
+      <div class="fg"><label>Username</label><input id="suUser" placeholder="admin" autocomplete="username"></div>
+      <div class="fg"><label>Password</label><input id="suPw" type="password" autocomplete="new-password"></div>
+      <div class="fg"><label>Confirm password</label><input id="suPw2" type="password"></div>
+      <div class="err" id="lgErr2"></div>
+      <button class="btn pri" id="suGo" style="width:100%;justify-content:center">Create admin &amp; enter</button>
+      <div class="hint2">You will be the admin. Only you can add or remove users (Master Data → Users).</div>`;
+    $('#suGo').onclick=()=>{
+      const n=$('#suName').value.trim(), u=$('#suUser').value.trim(), p=$('#suPw').value, p2=$('#suPw2').value;
+      if(!n||!u||!p){$('#lgErr2').textContent='All fields are required.';return;}
+      if(p.length<4){$('#lgErr2').textContent='Password must be at least 4 characters.';return;}
+      if(p!==p2){$('#lgErr2').textContent='Passwords do not match.';return;}
+      const usr={id:uid(),name:n,username:u,pw:btoa(p),role:'admin'};
+      db.users.push(usr); logAct(`Admin account created — ${u}`); saveDB();
+      afterLogin(usr); toast('Welcome, '+n+' — you are the admin');
+    };
+    $('#suName').focus();
+  } else {
+    box.innerHTML=`<h2>AHA <span style="color:var(--maroon)">PDC</span> Register</h2>
+      <div class="sub2">Treasury · Cheque Control — sign in to continue</div>
+      <div class="fg"><label>Username</label><input id="lgUser" autocomplete="username"></div>
+      <div class="fg"><label>Password</label><input id="lgPass" type="password" autocomplete="current-password"></div>
+      <div class="err" id="lgErr"></div>
+      <button class="btn pri" id="lgGo" style="width:100%;justify-content:center">Sign in</button>
+      <div class="hint2">No account? Ask the administrator to create one for you.<br>Roles: <b>Admin</b> full access · <b>Editor</b> add &amp; edit (no delete / no status change) · <b>Viewer</b> read-only.</div>`;
+    const attempt=()=>{
+      const u=$('#lgUser').value.trim().toLowerCase(), p=$('#lgPass').value;
+      const usr=db.users.find(x=>x.username.toLowerCase()===u);
+      if(!usr||usr.pw!==btoa(p)){$('#lgErr').textContent='Wrong username or password.';$('#lgPass').value='';return;}
+      afterLogin(usr);
+    };
+    $('#lgGo').onclick=attempt;
+    $('#lgPass').addEventListener('keydown',e=>{if(e.key==='Enter')attempt();});
+    $('#lgUser').addEventListener('keydown',e=>{if(e.key==='Enter')$('#lgPass').focus();});
+    $('#lgUser').focus();
+  }
+  $('#login').style.display='flex';
+}
+function afterLogin(u){
+  curUser=u; db.settings.user=u.name;
+  $('#login').style.display='none';
+  $('#userChip').style.display='flex'; $('#ucName').textContent=u.name; $('#ucRole').textContent=(u.role||'user').toUpperCase();
+  $('#tabUsers').style.display=isAdmin()?'':'none';
+  $('#chatFab').style.display='flex';
+  applyRoleUI();
+  loadSettingsForm(); logAct(`${u.name} signed in`); saveDB();
+  go('dashboard');
+}
+/* show/hide global create controls per role */
+function applyRoleUI(){
+  const edit=can('edit');
+  ['btnQuickNew','btnNewDeposit','btnNewDeal'].forEach(id=>{ const el=$('#'+id); if(el) el.style.display=edit?'':'none'; });
+  /* settings save + AI key: admin only */
+  const setSave=$('#btnSetSave'); if(setSave) setSave.style.display=isAdmin()?'':'none';
+}
+$('#btnLogout').onclick=()=>{ logAct(`${curUser?curUser.name:''} signed out`); saveDB(); curUser=null;
+  $('#userChip').style.display='none'; $('#chatFab').style.display='none'; $('#chatPanel').classList.remove('on'); renderLogin(); };
+$('#btnChgPass').onclick=()=>{
+  if(!curUser){toast('Sign in first',true);return;}
+  openModal('Change my password',`<div class="fg"><label>Current password</label><input id="cpOld" type="password">
+    <label style="margin-top:10px">New password</label><input id="cpNew" type="password">
+    <label style="margin-top:10px">Confirm new password</label><input id="cpNew2" type="password"></div>`,
+    [{label:'Cancel',onClick:closeModal},{label:'Update password',cls:'pri',onClick:()=>{
+      if(curUser.pw!==btoa($('#cpOld').value)){toast('Current password is wrong',true);return false;}
+      const n=$('#cpNew').value; if(n.length<4){toast('Minimum 4 characters',true);return false;}
+      if(n!==$('#cpNew2').value){toast('New passwords do not match',true);return false;}
+      curUser.pw=btoa(n); logAct(`${curUser.name} changed their password`); saveDB(); closeModal(); toast('Password updated'); }}]);
+};
+
+/* =========================================================
+   VEHICLE DEALS — deal summaries in the sales-sheet format
+   Per-vehicle rows (repeat for each item) + deal-level
+   down payment and PDC interest below the grand total.
+========================================================= */
+let curDeal=null;
+const smName=id=>{const s=db.salesmen.find(x=>x.id===id);return s?s.name:'—';};
+/* line total for one item = units × (selling + insurance) */
+const itemLine=it=>(+it.units||0)*((+it.unitPrice||0)+(+it.insurance||0));
+/* grand total across all vehicles (selling + insurance) */
+const dealAmount=d=>(d.items||[]).reduce((s,it)=>s+itemLine(it),0);
+const dealUnits=d=>(d.items||[]).reduce((s,it)=>s+(+it.units||0),0);
+const dealInsurance=d=>(d.items||[]).reduce((s,it)=>s+(+it.units||0)*(+it.insurance||0),0);
+/* balance after down payment; PDC interest is charged on this balance */
+const dealBalance=d=>Math.max(0,dealAmount(d)-(+d.downPayment||0));
+const dealPdcPct=d=>{ const bal=dealBalance(d); return bal>0?((+d.pdcInterest||0)/bal*100):0; };
+/* final total = grand total + pdc interest */
+const dealFinal=d=>dealAmount(d)+(+d.pdcInterest||0);
+
+function renderDeals(){
+  $('#dealBody').innerHTML=db.deals.length?db.deals.map(d=>`
+    <tr data-id="${d.id}" style="${curDeal===d.id?'background:var(--maroonT)':''}">
+      <td class="mono">${esc(d.ref)}</td><td class="mono">${fmtD(d.date)}</td>
+      <td>${esc(partyName(d.partyId))}</td>
+      <td style="max-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc((d.items[0]||{}).desc||'—')}${d.items.length>1?' +'+(d.items.length-1):''}</td>
+      <td class="num mono">${dealUnits(d)}</td><td class="amt">${fmtMoney(dealFinal(d))}</td>
+      <td><span class="tag ${d.creditApp==='PROVIDED'?'titan':'notitan'}">${esc(d.paymentTerm||'')}</span></td></tr>`).join('')
+    :'<tr><td colspan="7"><div class="empty"><div class="big">⊞</div>No deals yet — press <b>＋ New deal</b>. Add your vehicles and salesmen in Master Data first.</div></td></tr>';
+  $$('#dealBody tr[data-id]').forEach(tr=>tr.onclick=()=>{curDeal=tr.dataset.id; renderDeals(); renderDealView();});
+  if(curDeal) renderDealView();
+  updateNavCounts();
+}
+function dealTable(d, forPrint){
+  const cur=db.settings.currency||'QAR';
+  const F=n=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const r=(k,v,kcls,vcls)=>`<tr><td class="k ${kcls||''}">${k}</td><td class="${vcls||''}">${v}</td></tr>`;
+  const multi=(d.items||[]).length>1;
+  let rows='';
+  rows+=r('Sales man',esc(smName(d.salesmanId)));
+  rows+=r('Customer',esc(partyName(d.partyId)));
+  /* per-vehicle block — repeats for each item */
+  (d.items||[]).forEach((it,i)=>{
+    const tag=multi?` <span style="color:var(--muted);font-weight:600">— Vehicle ${i+1}</span>`:'';
+    if(multi) rows+=`<tr><td colspan="2" style="background:var(--ink);color:#fff;font-weight:700;font-size:12px;letter-spacing:.04em">VEHICLE ${i+1} OF ${d.items.length}</td></tr>`;
+    rows+=r('New / Used',esc(it.newUsed||'NEW'));
+    rows+=r('Model',esc(it.modelNo||''));
+    rows+=r('Item -0'+(i+1),esc(it.desc||''));
+    rows+=r('No of units',it.units||0);
+    rows+=r('Warranty',`<span class="redtx">${esc(it.warranty||'—')}</span>`);
+    if(+it.insurance>0) rows+=`<tr><td class="k">Insurance amount</td><td class="num2">${F(it.insurance)}${it.units>1?` <span style="color:var(--muted)">× ${it.units} = ${F(it.units*it.insurance)}</span>`:''}</td></tr>`;
+    rows+=`<tr><td class="k sell">Selling price</td><td class="sell num2">${F(it.unitPrice)}${it.units>1?` <span style="color:#0a0;opacity:.7">× ${it.units}</span>`:''}</td></tr>`;
+    rows+=`<tr><td class="k sys">System price</td><td class="sys num2">${F(it.systemPrice)}</td></tr>`;
+    rows+=`<tr><td class="k smp">Sales manager price</td><td class="smp num2">${F(it.smPrice)}</td></tr>`;
+    if(+it.costPrice>0) rows+=r('Cost price',`<span class="num2">${F(it.costPrice)}</span>`);
+    if(multi) rows+=`<tr><td class="k">Line total (incl. insurance)</td><td class="num2" style="font-weight:700">${F(itemLine(it))}</td></tr>`;
+  });
+  /* totals block */
+  const ins=dealInsurance(d);
+  if(ins>0 && multi) rows+=r('Total insurance',`<span class="num2">${F(ins)}</span>`);
+  rows+=r('Deal amount (grand total)',`<span class="num2" style="display:block;text-align:right;font-weight:800">${cur} ${F(dealAmount(d))}</span>`);
+  if(+d.downPayment>0){
+    rows+=r('Down payment',`<span class="num2" style="display:block;text-align:right">${cur} ${F(d.downPayment)}</span>`);
+    rows+=r('Balance',`<span class="num2" style="display:block;text-align:right">${cur} ${F(dealBalance(d))}</span>`);
+  }
+  if(+d.pdcInterest>0){
+    rows+=`<tr><td class="k">PDC interest ${dealPdcPct(d).toFixed(2)}%</td><td class="num2" style="text-align:right">${cur} ${F(d.pdcInterest)}</td></tr>`;
+    rows+=`<tr class="grn"><td class="k">Total with PDC interest</td><td class="num2" style="text-align:right;font-weight:800">${cur} ${F(dealFinal(d))}</td></tr>`;
+  }
+  rows+=r('Payment term',`<span class="redtx" style="display:block;text-align:center">${esc(d.paymentTerm||'—')}</span>`);
+  rows+=r('Payment status',`<span class="redtx" style="display:block;text-align:center">${esc(d.paymentStatus||'—')}</span>`);
+  rows+=`<tr><td class="k yel redtx">Credit application</td><td class="yel redtx" style="text-align:center">${esc(d.creditApp||'NOT PROVIDED')}</td></tr>`;
+  rows+=`<tr><td class="k yel redtx">Registration type</td><td class="yel redtx" style="text-align:center">${esc(d.regType||'SOLO REGISTRATION')}</td></tr>`;
+  return `<table class="dealTbl">${rows}</table>`;
+}
+/* four-signature block + optional comment box for deal prints */
+function dealSignBlock(d){
+  const roles=['Accountant','Operations Manager','Head of Finance','Chief Executive Officer'];
+  let h=`<div class="dealSign">${roles.map(rl=>`<div class="ds"><div class="dsl"></div><div class="dsr">${rl}</div></div>`).join('')}</div>`;
+  if(d.comment&&d.comment.trim()){
+    h+=`<div class="dealComment"><div class="dcl">Comments</div><div class="dcb">${esc(d.comment)}</div></div>`;
+  }
+  return h;
+}
+function renderDealView(){
+  const d=db.deals.find(x=>x.id===curDeal);
+  if(!d){$('#dealView').innerHTML='';$('#dealBtns').style.display='none';return;}
+  $('#dealTitle').textContent=d.ref+' — '+fmtD(d.date);
+  $('#dealBtns').style.display='inline-flex';
+  const linked=db.cheques.filter(c=>c.invoiceRef===d.ref||c.lpoRef===d.ref);
+  $('#dealView').innerHTML=dealTable(d)
+    +(d.remarks?`<p class="hint" style="margin-top:10px">Remarks: ${esc(d.remarks)}</p>`:'')
+    +(d.comment?`<p class="hint" style="margin-top:6px">Comment: ${esc(d.comment)}</p>`:'')
+    +(linked.length?`<p class="hint" style="margin-top:8px">Linked PDCs: ${linked.map(c=>`chq ${esc(c.chequeNo)} (${fmtD(c.chequeDate)}, ${fmtMoney(c.amount)}, ${STATUSES[c.status].l})`).join(' · ')}</p>`:'')
+    +(can('delete')?`<div class="dacts"><button class="btn dng sm" id="btnDealDel">🗑 Delete deal</button></div>`:'');
+  const del=$('#btnDealDel'); if(del) del.onclick=()=>openModal('Delete deal',`<p>Delete <b>${esc(d.ref)}</b> for <b>${esc(partyName(d.partyId))}</b>?</p>`,
+    [{label:'Cancel',onClick:closeModal},{label:'Delete',cls:'dng',onClick:()=>{ db.deals=db.deals.filter(x=>x.id!==d.id);
+      logAct(`Deleted deal ${d.ref}`); curDeal=null; saveDB(); closeModal(); renderDeals(); renderDealView(); toast('Deal deleted'); }}]);
+  /* editor/viewer: hide edit for viewers */
+  $('#btnDealEdit').style.display=can('edit')?'':'none';
+  $('#btnNewDeal').style.display=can('edit')?'':'none';
+  $('#btnDealPdc').style.display=can('edit')?'':'none';
+}
+$('#btnNewDeal').onclick=()=>{ if(!can('edit')){toast('Viewers cannot create deals',true);return;} dealForm(null); };
+$('#btnDealEdit').onclick=()=>{ if(!can('edit')){toast('Viewers cannot edit',true);return;} const d=db.deals.find(x=>x.id===curDeal); if(d)dealForm(d);};
+$('#btnDealPrint').onclick=()=>{const d=db.deals.find(x=>x.id===curDeal); if(!d)return;
+  printHTML(phead('Vehicle Deal Summary',`${esc(d.ref)} · ${fmtD(d.date)}`)+dealTable(d,true)+dealSignBlock(d)); };
+$('#btnDealXls').onclick=()=>{
+  const d=db.deals.find(x=>x.id===curDeal); if(!d||typeof XLSX==='undefined')return;
+  const cur=db.settings.currency;
+  const aoa=[[db.settings.company],['VEHICLE DEAL SUMMARY — '+d.ref+' · '+fmtD(d.date)],[],
+    ['SALES MAN',smName(d.salesmanId)],['CUSTOMER',partyName(d.partyId)]];
+  (d.items||[]).forEach((it,i)=>{
+    if(d.items.length>1) aoa.push(['— VEHICLE '+(i+1)+' —','']);
+    aoa.push(['NEW / USED',it.newUsed||'NEW'],['MODEL',it.modelNo||''],['ITEM -0'+(i+1),it.desc||''],
+      ['NO OF UNITS',+it.units||0],['WARRANTY',it.warranty||'']);
+    if(+it.insurance>0) aoa.push(['INSURANCE AMOUNT',+it.insurance||0]);
+    aoa.push(['SELLING PRICE',+it.unitPrice||0],['SYSTEM PRICE',+it.systemPrice||0],['SALES MANAGER PRICE',+it.smPrice||0]);
+    if(+it.costPrice>0) aoa.push(['COST PRICE',+it.costPrice||0]);
+  });
+  aoa.push(['DEAL AMOUNT',dealAmount(d)]);
+  if(+d.downPayment>0) aoa.push(['DOWN PAYMENT',+d.downPayment||0],['BALANCE',dealBalance(d)]);
+  if(+d.pdcInterest>0) aoa.push(['PDC INTEREST % '+dealPdcPct(d).toFixed(2),+d.pdcInterest||0],['TOTAL WITH PDC INTEREST',dealFinal(d)]);
+  aoa.push(['PAYMENT TERM',d.paymentTerm||''],['PAYMENT STATUS',d.paymentStatus||''],
+    ['CREDIT APPLICATION',d.creditApp||'NOT PROVIDED'],['REGISTRATION TYPE',d.regType||'SOLO REGISTRATION']);
+  if(d.comment) aoa.push([],['COMMENTS',d.comment]);
+  const moneyRows=aoa.map((row,i)=>/PRICE|AMOUNT|INSURANCE|PAYMENT$|BALANCE|INTEREST|COST/.test(String(row[0]))?i:-1).filter(i=>i>=0);
+  const ws=xlsSheet(aoa,[1],-1); ws['!cols']=[{wch:28},{wch:60}];
+  moneyRows.forEach(ri=>{ const ref=XLSX.utils.encode_cell({r:ri,c:1}); if(ws[ref]&&typeof ws[ref].v==='number'){ws[ref].t='n';ws[ref].z='#,##0.00';} });
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Deal Summary');
+  XLSX.writeFile(wb,`${d.ref}_Deal_Summary.xlsx`); toast('Deal exported');
+};
+$('#btnDealPdc').onclick=()=>{
+  const d=db.deals.find(x=>x.id===curDeal); if(!d)return;
+  resetForm();
+  $('#inParty').value=d.partyId; $('#inAmount').value=dealFinal(d);
+  $('#inCat').value='Advance payment'; $('#inDeal').value='Open deal';
+  $('#inInv').value=d.ref; $('#inDept').value='Vehicles';
+  if($('#inSalesman')) $('#inSalesman').value=d.salesmanId||'';
+  $('#inRem').value=`PDC against ${d.ref} — ${(d.items[0]||{}).desc||''}`;
+  go('new'); toast('PDC pre-filled from '+d.ref);
+};
+function dealForm(orig){
+  const isNew=!orig;
+  const yr=String(new Date().getFullYear());
+  const d=orig?JSON.parse(JSON.stringify(orig)):{
+    id:uid(), ref:'DEAL-'+String(db.settings.dealSerial).padStart(4,'0'), date:todayISO(),
+    salesmanId:(db.salesmen[0]||{}).id||'', partyId:'',
+    items:[{vehicleId:'',desc:'',newUsed:'NEW',modelNo:yr,warranty:'',units:1,insurance:0,unitPrice:0,systemPrice:0,smPrice:0,costPrice:0}],
+    downPayment:0, pdcInterest:0,
+    paymentTerm:'CASH', paymentStatus:'', creditApp:'NOT PROVIDED', regType:'SOLO REGISTRATION', remarks:'', comment:''};
+  /* migrate any old single-price deal shape */
+  d.items=(d.items||[]).map(it=>({vehicleId:it.vehicleId||'',desc:it.desc||'',newUsed:it.newUsed||d.newUsed||'NEW',
+    modelNo:it.modelNo||d.modelNo||yr,warranty:it.warranty||d.warranty||'',units:+it.units||1,insurance:+it.insurance||0,
+    unitPrice:+it.unitPrice||0,systemPrice:+it.systemPrice||d.systemPrice||0,smPrice:+it.smPrice||d.smPrice||0,costPrice:+it.costPrice||0}));
+
+  const cur=db.settings.currency;
+  const vehOpts=v=>'<option value="">— pick from Vehicles master —</option>'+db.vehicles.map(x=>`<option value="${x.id}" ${x.id===v?'selected':''}>${esc(x.name)}</option>`).join('');
+  const recalc=()=>{
+    if($('#dfDown')) d.downPayment=parseFloat($('#dfDown').value)||0;
+    if($('#dfPdcI')) d.pdcInterest=parseFloat($('#dfPdcI').value)||0;
+    $('#dfGrand').textContent=fmtMoney(dealAmount(d));
+    const bal=dealBalance(d); $('#dfBal').textContent=fmtMoney(bal);
+    const pct=dealPdcPct(d); $('#dfPct').textContent=pct.toFixed(2)+'%';
+    if($('#dfPdcIView')) $('#dfPdcIView').textContent=fmtMoney(d.pdcInterest);
+    $('#dfFinal').textContent=fmtMoney(dealFinal(d));
+  };
+  const paintItems=()=>{
+    $('#diWrap').innerHTML=d.items.map((it,i)=>`
+      <div class="vehCard" data-i="${i}">
+        <div class="vehHd"><b>Vehicle ${i+1}</b>${d.items.length>1?`<button type="button" class="btn sm ghost diX" data-i="${i}" style="color:var(--red)">✕ remove</button>`:''}</div>
+        <div class="frm">
+          <div class="fg c12"><label>Vehicle (auto-fills the rows below)</label><select class="diV" data-i="${i}">${vehOpts(it.vehicleId)}</select></div>
+          <div class="fg c8"><label>Item description</label><input class="diD" data-i="${i}" value="${esc(it.desc)}" placeholder="e.g. JAC HFC1037D3ESV (T8-Diesel) 4*4 WORK"></div>
+          <div class="fg c2"><label>New/Used</label><select class="diNU" data-i="${i}"><option ${it.newUsed==='NEW'?'selected':''}>NEW</option><option ${it.newUsed==='USED'?'selected':''}>USED</option></select></div>
+          <div class="fg c2"><label>Model</label><input class="diM" data-i="${i}" value="${esc(it.modelNo)}"></div>
+          <div class="fg c12"><label>Warranty</label><input class="diW" data-i="${i}" value="${esc(it.warranty)}" placeholder="e.g. JAC T8 warranted for (05) Years or 250,000 Kms"></div>
+          <div class="fg c2"><label>Units</label><input class="diU" data-i="${i}" type="number" min="1" value="${it.units}"></div>
+          <div class="fg c2"><label>Insurance amt</label><input class="diI" data-i="${i}" type="number" step="0.01" value="${it.insurance}"></div>
+          <div class="fg c2"><label>Selling price</label><input class="diP" data-i="${i}" type="number" step="0.01" value="${it.unitPrice}"></div>
+          <div class="fg c2"><label>System price</label><input class="diS" data-i="${i}" type="number" step="0.01" value="${it.systemPrice}"></div>
+          <div class="fg c2"><label>SM price</label><input class="diSM" data-i="${i}" type="number" step="0.01" value="${it.smPrice}"></div>
+          <div class="fg c2"><label>Cost price</label><input class="diC" data-i="${i}" type="number" step="0.01" value="${it.costPrice}"></div>
+          <div class="fg c12"><span class="hint">Line total (units × [selling + insurance]): <b>${fmtMoney(itemLine(it))}</b></span></div>
+        </div>
+      </div>`).join('');
+    const bind=(cls,key,num)=>$('#diWrap').querySelectorAll(cls).forEach(el=>el.oninput=()=>{ d.items[+el.dataset.i][key]=num?(parseFloat(el.value)||0):el.value; recalc(); if(num&&(key==='units'||key==='insurance'||key==='unitPrice')) paintLineTotals(); });
+    const paintLineTotals=()=>{ $('#diWrap').querySelectorAll('.vehCard').forEach((card,i)=>{ const h=card.querySelector('.hint b'); if(h)h.textContent=fmtMoney(itemLine(d.items[i])); }); };
+    bind('.diD','desc',0); bind('.diM','modelNo',0); bind('.diW','warranty',0);
+    bind('.diU','units',1); bind('.diI','insurance',1); bind('.diP','unitPrice',1);
+    bind('.diS','systemPrice',1); bind('.diSM','smPrice',1); bind('.diC','costPrice',1);
+    $('#diWrap').querySelectorAll('.diNU').forEach(el=>el.onchange=()=>d.items[+el.dataset.i].newUsed=el.value);
+    $('#diWrap').querySelectorAll('.diV').forEach(el=>el.onchange=()=>{
+      const i=+el.dataset.i, v=db.vehicles.find(x=>x.id===el.value);
+      d.items[i].vehicleId=el.value;
+      if(v){ d.items[i].desc=v.name; d.items[i].unitPrice=+v.sellingPrice||0; d.items[i].systemPrice=+v.systemPrice||0;
+        d.items[i].smPrice=+v.smPrice||0; d.items[i].warranty=v.warranty||''; if(v.modelNo)d.items[i].modelNo=v.modelNo; if(v.newUsed)d.items[i].newUsed=v.newUsed;
+        if(+v.costPrice) d.items[i].costPrice=+v.costPrice||0; }
+      paintItems(); recalc(); });
+    $('#diWrap').querySelectorAll('.diX').forEach(el=>el.onclick=()=>{ d.items.splice(+el.dataset.i,1); paintItems(); recalc(); });
+  };
+  openModal(isNew?'New vehicle deal':'Edit '+d.ref,`
+    <div class="frm">
+      <div class="fg c3"><label>Deal date</label><input type="date" id="dfDate" value="${d.date}"></div>
+      <div class="fg c5"><label>Salesman</label><select id="dfSm"><option value="">— none —</option>${db.salesmen.map(s=>`<option value="${s.id}" ${s.id===d.salesmanId?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div>
+      <div class="fg c4"><label>Customer <span class="req">*</span></label><select id="dfCust"><option value="">— select —</option>${db.parties.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${p.id}" ${p.id===d.partyId?'selected':''}>${esc(p.name)}</option>`).join('')}<option value="__new">＋ Add new…</option></select></div>
+    </div>
+    <div id="diWrap"></div>
+    <div style="margin:8px 0 14px"><button type="button" class="btn sm" id="diAdd">＋ Add another vehicle</button></div>
+    <div class="dealTotals">
+      <div class="frm">
+        <div class="fg c4"><label>Down payment (${esc(cur)})</label><input id="dfDown" type="number" step="0.01" value="${d.downPayment}"></div>
+        <div class="fg c4"><label>PDC interest amount (${esc(cur)})</label><input id="dfPdcI" type="number" step="0.01" value="${d.pdcInterest}"></div>
+        <div class="fg c4"><label>&nbsp;</label><span class="hint" style="padding-top:8px">Charged on the balance after down payment</span></div>
+      </div>
+      <table class="totGrid">
+        <tr><td>Deal amount (grand total)</td><td class="amt" id="dfGrand">—</td></tr>
+        <tr><td>Balance after down payment</td><td class="amt" id="dfBal">—</td></tr>
+        <tr><td>PDC interest <b id="dfPct">0%</b></td><td class="amt" id="dfPdcIView">—</td></tr>
+        <tr class="grandRow"><td>Total with PDC interest</td><td class="amt" id="dfFinal">—</td></tr>
+      </table>
+    </div>
+    <div class="frm">
+      <div class="fg c4"><label>Payment term</label><input id="dfTerm" value="${esc(d.paymentTerm)}" list="dfTermL"><datalist id="dfTermL"><option>CASH</option><option>3 MONTH CREDIT</option><option>6 MONTH CREDIT</option><option>12 MONTH PDC</option><option>BANK FINANCE</option></datalist></div>
+      <div class="fg c8"><label>Payment status (red line — e.g. FULL AMOUNT QAR 136,000 RECEIVED BY CHQ DATED 30.12.2026)</label><input id="dfPst" value="${esc(d.paymentStatus)}"></div>
+      <div class="fg c4"><label>Credit application</label><select id="dfCra"><option ${d.creditApp==='NOT PROVIDED'?'selected':''}>NOT PROVIDED</option><option ${d.creditApp==='PROVIDED'?'selected':''}>PROVIDED</option></select></div>
+      <div class="fg c4"><label>Registration type</label><input id="dfReg" value="${esc(d.regType)}" list="dfRegL"><datalist id="dfRegL"><option>SOLO REGISTRATION</option><option>COMPANY REGISTRATION</option><option>EXPORT</option></datalist></div>
+      <div class="fg c4"><label>Remarks</label><input id="dfRem" value="${esc(d.remarks||'')}"></div>
+      <div class="fg c12"><label>Comment box (prints in a box under the signatures — leave blank to hide)</label><textarea id="dfComment" rows="2" placeholder="Any note to appear on the printed deal">${esc(d.comment||'')}</textarea></div>
+    </div>`,
+    [{label:'Cancel',onClick:closeModal},{label:isNew?'Create deal':'Save changes',cls:'pri',onClick:()=>{
+      d.date=$('#dfDate').value||todayISO(); d.salesmanId=$('#dfSm').value; d.partyId=$('#dfCust').value;
+      d.downPayment=parseFloat($('#dfDown').value)||0; d.pdcInterest=parseFloat($('#dfPdcI').value)||0;
+      d.paymentTerm=$('#dfTerm').value.trim(); d.paymentStatus=$('#dfPst').value.trim();
+      d.creditApp=$('#dfCra').value; d.regType=$('#dfReg').value.trim(); d.remarks=$('#dfRem').value.trim(); d.comment=$('#dfComment').value.trim();
+      if(!d.partyId){toast('Pick a customer',true);return false;}
+      if(!d.items.length||d.items.some(it=>!it.desc||!(+it.units>0)||!(+it.unitPrice>0))){toast('Every vehicle needs a description, units and selling price',true);return false;}
+      if(isNew){ db.settings.dealSerial++; db.deals.unshift(d); } else { const i=db.deals.findIndex(x=>x.id===d.id); db.deals[i]=d; }
+      curDeal=d.id; logAct(`${isNew?'Created':'Updated'} deal ${d.ref} — ${partyName(d.partyId)}, ${fmtMoney(dealFinal(d))}`);
+      saveDB(); closeModal(); renderDeals(); renderDealView(); toast('Deal '+(isNew?'created':'saved')); }}]);
+  $('#modal .mbox').classList.add('wide');
+  $('#dfCust').addEventListener('change',e=>{ if(e.target.value==='__new'){ e.target.value=''; quickAddParty(v=>{ dealFormRefreshCust(v); }); }});
+  function dealFormRefreshCust(v){ $('#dfCust').innerHTML='<option value="">— select —</option>'+db.parties.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')+'<option value="__new">＋ Add new…</option>'; $('#dfCust').value=v; }
+  $('#diAdd').onclick=()=>{ d.items.push({vehicleId:'',desc:'',newUsed:'NEW',modelNo:yr,warranty:'',units:1,insurance:0,unitPrice:0,systemPrice:0,smPrice:0,costPrice:0}); paintItems(); recalc(); };
+  $('#dfDown').addEventListener('input',recalc); $('#dfPdcI').addEventListener('input',recalc);
+  paintItems(); recalc();
+}
+
+/* =========================================================
+   LOCAL AI ASSISTANT — 100% offline, no API key needed
+   Pattern-matches your question against live register data
+========================================================= */
+$('#chatFab').onclick=()=>{ $('#chatPanel').classList.add('on'); $('#chatFab').style.display='none';
+  if(!$('#chatMsgs').children.length) addMsg('a',"Hello! I can answer questions directly from your live PDC register — no internet or API key needed.\n\nTry asking:\n• How much matures this month?\n• Show cheques for M K Transport\n• Any expiring cheques?\n• Total bounced outstanding\n• Advance payment cheques\n• Summary of open PDCs");
+  $('#chatTxt').focus(); };
+$('#chatClose').onclick=()=>{ $('#chatPanel').classList.remove('on'); if(curUser)$('#chatFab').style.display='flex'; };
+function addMsg(cls,txt){ const m=document.createElement('div'); m.className='cmsg '+cls; m.textContent=txt;
+  $('#chatMsgs').appendChild(m); $('#chatMsgs').scrollTop=$('#chatMsgs').scrollHeight; return m; }
+
+function localAI(q){
+  const Q=q.toLowerCase();
+  const rec=db.cheques.filter(c=>c.direction!=='issued');
+  const open=rec.filter(c=>OPEN_STATUSES.includes(c.status));
+  const sum=a=>a.reduce((s,c)=>s+(+c.amount||0),0);
+  const cur=db.settings.currency||'QAR';
+  const M=n=>cur+' '+Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const N=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:0});
+  const today=todayISO();
+
+  /* ---- helpers ---- */
+  const monthLabel=iso=>{ const [y,m]=iso.split('-'); const names=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']; return names[+m-1]+' '+y; };
+  const partyMatch=()=>{ /* find a party name mentioned in the question */
+    return db.parties.find(p=>Q.includes(p.name.toLowerCase().slice(0,6)))||
+           db.parties.find(p=>p.name.toLowerCase().split(' ').some(w=>w.length>4&&Q.includes(w)));
+  };
+
+  /* ---- intent routing ---- */
+
+  /* SUMMARY / OVERVIEW */
+  if(/summary|overview|status|total open|all open|how many/.test(Q)&&!/party|for |expir|bounce|titan|advance|deal/.test(Q)){
+    const mat=open.filter(c=>daysTo(c.chequeDate)<=0);
+    const d7=open.filter(c=>{const d=daysTo(c.chequeDate);return d>0&&d<=7;});
+    const dep=rec.filter(c=>c.status==='DEPOSITED');
+    const bon=rec.filter(c=>c.status==='BOUNCED');
+    const H=db.settings.horizon||7;
+    return `PDC Register Summary — ${fmtD(today)}
+━━━━━━━━━━━━━━━━━━━━━━━━
+Open (in hand + postponed): ${N(open.length)} cheques = ${M(sum(open))}
+Matured — need action now:  ${N(mat.length)} cheques = ${M(sum(mat))}
+Due in ${H} days:               ${N(d7.length)} cheques = ${M(sum(d7))}
+Deposited (pending clear):  ${N(dep.length)} cheques = ${M(sum(dep))}
+Bounced outstanding:        ${N(bon.length)} cheques = ${M(sum(bon))}
+Total parties with open PDC: ${N(new Set(open.map(c=>c.partyId)).size)}`;
+  }
+
+  /* PARTY LOOKUP */
+  const party=partyMatch();
+  if(party&&!/expir|titan|advance|bounce|month|matur/.test(Q)){
+    const pChq=rec.filter(c=>c.partyId===party.id);
+    const pOpen=pChq.filter(c=>OPEN_STATUSES.includes(c.status));
+    const pDep=pChq.filter(c=>c.status==='DEPOSITED');
+    const pClear=pChq.filter(c=>c.status==='CLEARED');
+    const pBounce=pChq.filter(c=>c.status==='BOUNCED');
+    if(!pChq.length) return `No cheques found for "${party.name}".`;
+    let out=`${party.name}
+━━━━━━━━━━━━━━━━━━━━━━━━
+Open (in hand):  ${N(pOpen.length)} cheques = ${M(sum(pOpen))}
+Deposited:       ${N(pDep.length)} = ${M(sum(pDep))}
+Cleared:         ${N(pClear.length)} = ${M(sum(pClear))}
+Bounced:         ${N(pBounce.length)} = ${M(sum(pBounce))}`;
+    if(pOpen.length){
+      out+='\n\nOpen cheques:';
+      pOpen.sort((a,b)=>a.chequeDate.localeCompare(b.chequeDate)).slice(0,12).forEach(c=>{
+        const d=daysTo(c.chequeDate);
+        out+=`\n  Chq ${c.chequeNo}  ${fmtD(c.chequeDate)}  ${M(+c.amount||0)}  ${d<=0?'MATURED':'in '+d+'d'}`;
+      });
+      if(pOpen.length>12) out+=`\n  … and ${pOpen.length-12} more`;
+    }
+    return out;
+  }
+
+  /* MATURING / DUE — this month, next month, in N days */
+  if(/matur|due|upcom|this month|next month|in \d+ day/.test(Q)&&!/\bschedule\b/.test(Q)){
+    const nmatch=Q.match(/in (\d+) day/);
+    const horizon=nmatch?parseInt(nmatch[1]):(/next month/.test(Q)?60:30);
+    const label=/next month/.test(Q)?'next 60 days':/this month/.test(Q)?'this month':'next '+horizon+' days';
+    const tgt=open.filter(c=>{ const d=daysTo(c.chequeDate); return d!==null&&d>=0&&d<=horizon; });
+    if(!tgt.length) return `No open cheques maturing in the ${label}.`;
+    /* group by month */
+    const byM={};
+    tgt.forEach(c=>{const k=(c.chequeDate||'').slice(0,7); byM[k]=byM[k]||[]; byM[k].push(c);});
+    let out=`Cheques maturing — ${label} (${N(tgt.length)} cheques = ${M(sum(tgt))})`;
+    Object.keys(byM).sort().forEach(k=>{
+      out+=`\n\n${monthLabel(k)}  (${N(byM[k].length)} cheques = ${M(sum(byM[k]))})`;
+      byM[k].sort((a,b)=>a.chequeDate.localeCompare(b.chequeDate)).slice(0,8).forEach(c=>
+        out+=`\n  ${fmtD(c.chequeDate)}  ${esc(partyName(c.partyId)).slice(0,26)}  ${M(+c.amount||0)}`);
+      if(byM[k].length>8) out+=`\n  … +${byM[k].length-8} more`;
+    });
+    return out;
+  }
+
+  /* MATURED — sitting in hand */
+  if(/matur|overdue|action|pending deposit/.test(Q)&&!/month|schedule/.test(Q)){
+    const mat=open.filter(c=>daysTo(c.chequeDate)<=0);
+    if(!mat.length) return 'No matured cheques in hand right now. Everything is on schedule.';
+    let out=`Matured cheques in hand — ${N(mat.length)} cheques = ${M(sum(mat))}\n`;
+    mat.sort((a,b)=>a.chequeDate.localeCompare(b.chequeDate)).slice(0,15).forEach(c=>
+      out+=`\n  ${fmtD(c.chequeDate)}  ${partyName(c.partyId).slice(0,24)}  ${M(+c.amount||0)}  (${Math.abs(daysTo(c.chequeDate))}d overdue)`);
+    if(mat.length>15) out+=`\n  … and ${mat.length-15} more`;
+    return out;
+  }
+
+  /* EXPIRING — 180-day validity */
+  if(/expir|stale|old|180|validity/.test(Q)){
+    const held=open.filter(c=>daysTo(c.chequeDate)<=0);
+    const expiring=held.map(c=>({c,left:daysTo(plusDays(c.chequeDate,180))})).sort((a,b)=>a.left-b.left);
+    const expired=expiring.filter(x=>x.left<=0);
+    const soon=expiring.filter(x=>x.left>0&&x.left<=30);
+    let out=`Cheque validity report (180-day rule)\n━━━━━━━━━━━━━━━━━━━━━━━━`;
+    out+=`\nExpired (stale — replace now): ${N(expired.length)} = ${M(sum(expired.map(x=>x.c)))}`;
+    out+=`\nExpiring ≤30 days:             ${N(soon.length)} = ${M(sum(soon.map(x=>x.c)))}`;
+    out+=`\nTotal matured & held:          ${N(held.length)} = ${M(sum(held))}`;
+    if(expired.length){
+      out+='\n\nExpired cheques:';
+      expired.slice(0,8).forEach(x=>out+=`\n  Chq ${x.c.chequeNo}  ${partyName(x.c.partyId).slice(0,22)}  ${fmtD(x.c.chequeDate)}  ${M(+x.c.amount||0)}  (${Math.abs(x.left)}d expired)`);
+    }
+    if(soon.length){
+      out+='\n\nExpiring soon:';
+      soon.slice(0,8).forEach(x=>out+=`\n  Chq ${x.c.chequeNo}  ${partyName(x.c.partyId).slice(0,22)}  ${fmtD(x.c.chequeDate)}  ${M(+x.c.amount||0)}  (${x.left}d left)`);
+    }
+    return out;
+  }
+
+  /* BOUNCED */
+  if(/bounc|return|dishonour/.test(Q)){
+    const bon=rec.filter(c=>c.status==='BOUNCED');
+    if(!bon.length) return 'No bounced cheques outstanding.';
+    let out=`Bounced cheques — ${N(bon.length)} = ${M(sum(bon))}`;
+    bon.forEach(c=>out+=`\n  Chq ${c.chequeNo}  ${partyName(c.partyId).slice(0,24)}  ${M(+c.amount||0)}  ${c.bounceReason||'—'}`);
+    return out;
+  }
+
+  /* ADVANCE PAYMENT */
+  if(/advance|adv|future deal|deal not/.test(Q)){
+    const adv=open.filter(c=>c.category==='Advance payment');
+    if(!adv.length) return 'No advance-payment cheques in hand currently.';
+    let out=`Advance payment cheques — ${N(adv.length)} = ${M(sum(adv))}`;
+    adv.forEach(c=>out+=`\n  Chq ${c.chequeNo}  ${partyName(c.partyId).slice(0,24)}  ${fmtD(c.chequeDate)}  ${M(+c.amount||0)}  ${c.dealStatus||'—'}`);
+    return out;
+  }
+
+  /* TITAN / NOT RECORDED */
+  if(/titan|not record|pending titan|dms/.test(Q)){
+    const nt=open.filter(c=>!c.titan);
+    if(!nt.length) return 'All open cheques are recorded in Titan DMS.';
+    let out=`Not yet recorded in Titan — ${N(nt.length)} cheques = ${M(sum(nt))}`;
+    nt.slice(0,12).forEach(c=>out+=`\n  Chq ${c.chequeNo}  ${partyName(c.partyId).slice(0,24)}  ${fmtD(c.chequeDate)}  ${M(+c.amount||0)}`);
+    if(nt.length>12) out+=`\n  … and ${nt.length-12} more`;
+    return out;
+  }
+
+  /* DEPOSITED */
+  if(/deposit|await|clear|bank/.test(Q)&&!/chq|cheque no/.test(Q)){
+    const dep=rec.filter(c=>c.status==='DEPOSITED');
+    if(!dep.length) return 'No cheques currently deposited and awaiting clearance.';
+    let out=`Deposited — awaiting clearance: ${N(dep.length)} = ${M(sum(dep))}`;
+    dep.forEach(c=>out+=`\n  Chq ${c.chequeNo}  ${partyName(c.partyId).slice(0,24)}  ${fmtD(c.chequeDate)}  ${M(+c.amount||0)}`);
+    return out;
+  }
+
+  /* TOP PARTIES */
+  if(/top|biggest|largest|most|ranking|exposure/.test(Q)){
+    const byP={};
+    open.forEach(c=>{const n=partyName(c.partyId);byP[n]=(byP[n]||0)+(+c.amount||0);});
+    const top=Object.entries(byP).sort((a,b)=>b[1]-a[1]).slice(0,10);
+    if(!top.length) return 'No open cheques on record.';
+    let out=`Top parties by open PDC exposure:`;
+    top.forEach(([n,v],i)=>out+=`\n  ${i+1}. ${n.slice(0,30)}  ${M(v)}`);
+    return out;
+  }
+
+  /* MONTHLY SCHEDULE */
+  if(/\bschedule\b|monthly schedule|calendar|collection curve/.test(Q)){
+    const byM={};
+    open.forEach(c=>{const k=(c.chequeDate||'').slice(0,7); if(k){byM[k]=byM[k]||{n:0,v:0};byM[k].n++;byM[k].v+=+c.amount||0;}});
+    const keys=Object.keys(byM).sort();
+    if(!keys.length) return 'No open cheques to schedule.';
+    let cum=0;
+    let out=`Monthly maturity schedule (open cheques):`;
+    keys.forEach(k=>{cum+=byM[k].v; out+=`\n  ${monthLabel(k).padEnd(9)}  ${N(byM[k].n)} chq  ${M(byM[k].v).padStart(18)}  cum ${M(cum)}`;});
+    return out;
+  }
+
+  /* CHEQUE NUMBER LOOKUP */
+  const chqNo=Q.match(/\b(\d{4,}|[a-z]{1,3}[-/]\d{3,})\b/i);
+  if(chqNo){
+    const found=db.cheques.filter(c=>c.chequeNo.includes(chqNo[0]));
+    if(found.length){
+      let out=`Found ${found.length} cheque(s) matching "${chqNo[0]}":`;
+      found.forEach(c=>out+=`\n  Chq ${c.chequeNo}  ${partyName(c.partyId)}  ${fmtD(c.chequeDate)}  ${M(+c.amount||0)}  ${STATUSES[c.status].l}  ${c.titan?'Titan ✓':'Pending'}`);
+      return out;
+    }
+  }
+
+  /* DEALS */
+  if(/deal|vehicle|sales|salesman/.test(Q)){
+    if(!db.deals.length) return 'No vehicle deals on record yet.';
+    let out=`Vehicle deals — ${db.deals.length} total:`;
+    db.deals.slice(0,10).forEach(d=>out+=`\n  ${d.ref}  ${partyName(d.partyId).slice(0,24)}  ${M(dealAmount(d))}  ${d.paymentTerm||''}  ${d.paymentStatus?'['+d.paymentStatus.slice(0,30)+']':''}`);
+    return out;
+  }
+
+  /* FALLBACK — show what we know */
+  const mat2=open.filter(c=>daysTo(c.chequeDate)<=0);
+  return `I didn't quite understand that. Here's a quick snapshot instead:
+
+Open cheques: ${N(open.length)} = ${M(sum(open))}
+Matured (need deposit): ${N(mat2.length)} = ${M(sum(mat2))}
+
+You can ask things like:
+• "cheques for [party name]"
+• "maturing this month"
+• "expiring cheques"
+• "bounced cheques"
+• "top 10 parties"
+• "monthly schedule"
+• "not in Titan"
+• "advance payment cheques"`;
+}
+
+function askAI(){
+  const q=$('#chatTxt').value.trim(); if(!q)return;
+  $('#chatTxt').value=''; addMsg('u',q);
+  const th=addMsg('th','Checking…');
+  setTimeout(()=>{ th.remove(); addMsg('a',localAI(q)); },120);
+}
+$('#chatSend').onclick=askAI;
+$('#chatTxt').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); askAI(); }});
+
+/* ---------- init ---------- */
+(async function init(){
+  const loaded=await store.get();
+  db=loaded?Object.assign(blankDB(),loaded):blankDB();
+  db.settings=Object.assign(blankDB().settings,db.settings||{});
+  ['users','salesmen','vehicles','deals'].forEach(k=>{ if(!Array.isArray(db[k])) db[k]=[]; });
+  db.cheques.forEach(c=>{
+    if(!c.category) c.category=(c.department==='Rental'?'Rental instalment':'Payment');
+    if(c.dealStatus==null) c.dealStatus='';
+  });
+  seedMasters(db);
+  if(!persistent){ $('#storDot').classList.add('mem'); $('#storTxt').textContent='In-memory — use JSON backup'; }
+  loadSettingsForm(); resetForm(); updateNavCounts();
+  renderLogin();
+  if(!loaded) saveDB();
+})();
+</script>
+</body>
+</html>
